@@ -1,0 +1,9 @@
+# Match the files served by Pages across Windows, macOS and Linux.
+* text=auto eol=lf
+
+*.jpg   binary
+*.png   binary
+*.webp  binary
+*.woff2 binary
+*.mp3   binary
+*.mp4   binary

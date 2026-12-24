@@ -1,0 +1,395 @@
+import { root, announce } from '../session.js';
+import { media } from '../library.js';
+import { appleMobile, nativeAlbumScore, albumScore } from './score.js';
+/* Playback of the recorded mechanism, dialogue, audiovisual reels and score. */
+export function createMixer({ showPreferences }) {
+  const samples = {},
+    active = new Set();
+  let ctx,
+    bus,
+    on = false,
+    where = 0,
+    bed = null,
+    busy = false;
+  let music = null,
+    levelMusic = 0.62,
+    decided = false,
+    phase = 'off',
+    oldSession,
+    watch = 0;
+  function mediaSession(want) {
+    if (!appleMobile) return;
+    try {
+      const session = navigator.audioSession;
+      if (!session) return;
+      if (want) {
+        if (oldSession === undefined) oldSession = session.type || 'auto';
+        if (session.type !== 'playback') session.type = 'playback';
+      } else if (oldSession !== undefined) {
+        if (session.type === 'playback') session.type = oldSession;
+        oldSession = undefined;
+      }
+    } catch {}
+  }
+  function report(next, reason) {
+    if (!on) next = 'off';
+    if (phase === next) return;
+    phase = next;
+    root.dataset.soundState = next;
+    clearTimeout(watch);
+    if (next === 'loading' && !music?.native) watch = setTimeout(nativeBackup, 10000);
+    if (next === 'retry')
+      announce(
+        reason === 'NotAllowedError'
+          ? '请轻点「重试」开始播放。'
+          : '配乐没有播放，请轻点「重试」。',
+      );
+    Promise.resolve().then(showPreferences);
+  }
+  function nativeBackup() {
+    clearTimeout(watch);
+    if (!on || !levelMusic || music?.native || document.hidden) return;
+    if (music) music.reset();
+    try {
+      music = nativeAlbumScore(report);
+      volume();
+    } catch {
+      music = null;
+      report('retry');
+    }
+  }
+  const gain = (param, value, speed = 0.035) =>
+    param.setTargetAtTime(value, ctx.currentTime, speed);
+  function volume() {
+    if (music) music.sync(where, busy, on, levelMusic);
+    if (!bed) return;
+    const level =
+      busy || where === 'mute'
+        ? 0
+        : where === 'film'
+          ? 0.133
+          : where >= 6 && where <= 11
+            ? 0.064
+            : 0;
+    gain(bed.gain, level, where === 'mute' || busy ? 0.024 : 0.39);
+  }
+  function setup() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    bus = ctx.createGain();
+    bus.gain.value = 0.6;
+    bus.connect(ctx.destination);
+    if (!music) music = albumScore(ctx, bus, volume, report, nativeBackup);
+
+    // Let the music request start on the original tap. A missing mechanical
+    // sound must not silence the other tracks or prevent the reader from opening.
+    queueMicrotask(() => {
+      for (const name of [
+        'key',
+        'release',
+        'shutter',
+        'wood',
+        'snap',
+        'wind',
+        'hiss',
+        'rap',
+        'leaf',
+        'latch',
+        'ash',
+      ])
+        loadEffect(name);
+    });
+  }
+
+  const loading = new Set();
+  async function loadEffect(name) {
+    if (!ctx || loading.has(name) || samples[name] || !media[name]) return;
+    loading.add(name);
+    try {
+      const response = await fetch(media[name], {
+        mode: 'same-origin',
+        credentials: 'omit',
+        priority: 'low',
+      });
+      if (!response.ok) return;
+      const data = await response.arrayBuffer();
+      samples[name] = await ctx.decodeAudioData(data);
+      if (name === 'hiss') {
+        const source = ctx.createBufferSource();
+        source.buffer = samples.hiss;
+        source.loop = true;
+        bed = ctx.createGain();
+        bed.gain.value = 0;
+        source.connect(bed);
+        bed.connect(bus);
+        source.start();
+        volume();
+      }
+    } catch {
+      // Leave this cue silent. A later gesture can try it again.
+    } finally {
+      loading.delete(name);
+    }
+  }
+  function shot(name, level = 1, speed = 1, delay = 0, length = 0) {
+    if (ctx && on && !samples[name] && !document.hidden) {
+      loadEffect(name);
+      return;
+    }
+    if (!ctx || !on || !samples[name] || document.hidden) return;
+    const s = ctx.createBufferSource(),
+      v = ctx.createGain();
+    s.buffer = samples[name];
+    s.playbackRate.value = speed;
+    v.gain.value = level;
+    s.connect(v);
+    v.connect(bus);
+    active.add(s);
+    s.onended = () => {
+      active.delete(s);
+      s.disconnect();
+      v.disconnect();
+    };
+    const t = ctx.currentTime + delay;
+    if (length) {
+      gainAtEnd(v.gain, t + length);
+      s.start(t, 0, length * speed);
+    } else s.start(t);
+  }
+  // Bind the long burn cue to the scene clock. It resumes from the
+  // same frame after a scroll, a visibility change or unmuting the album.
+  let crackle = null;
+  function fire(seconds) {
+    if (
+      seconds == null ||
+      !on ||
+      !ctx ||
+      !samples.ash ||
+      busy ||
+      document.hidden ||
+      seconds < 0 ||
+      seconds >= 9.91
+    ) {
+      if (crackle) {
+        try {
+          crackle.stop();
+        } catch {}
+        crackle = null;
+      }
+      return;
+    }
+    if (crackle) return;
+    const s = ctx.createBufferSource(),
+      v = ctx.createGain();
+    crackle = s;
+    s.buffer = samples.ash;
+    v.gain.value = 0;
+    s.connect(v);
+    v.connect(bus);
+    active.add(s);
+    v.gain.linearRampToValueAtTime(0.82, ctx.currentTime + 0.032);
+    s.onended = () => {
+      if (crackle === s) crackle = null;
+      active.delete(s);
+      s.disconnect();
+      v.disconnect();
+    };
+    s.start(ctx.currentTime, seconds);
+  }
+  function coda(seconds) {
+    if (seconds == null || !on || document.hidden || busy || where !== 'mute') {
+      music?.cue?.(null);
+      fire(null);
+      return;
+    }
+    if (
+      music?.native &&
+      (music.inCue() || !ctx || ctx.state !== 'running' || (seconds >= 9.65 && !samples.ash))
+    ) {
+      fire(null);
+      music.cue(seconds);
+      return;
+    }
+    if (seconds >= 9.65) fire(seconds - 9.65);
+  }
+  function gainAtEnd(a, t) {
+    a.setValueAtTime(a.value, t - 0.06);
+    a.linearRampToValueAtTime(0, t);
+  }
+  function play(name) {
+    if (!on || !ctx || document.hidden || (busy && !['wind', 'stop', 'tap'].includes(name))) return;
+    if (music?.inCue?.() && ['rap', 'latch', 'leaf'].includes(name)) return;
+    switch (name) {
+      case 'paper':
+        shot('release', 0.33, 0.82);
+        break;
+      case 'leaf':
+        shot('leaf', 0.52, 0.96);
+        break;
+      case 'rap':
+        shot('rap', 0.65, 0.92);
+        shot('rap', 0.71, 0.81, 0.43);
+        break;
+      case 'inside':
+        shot('rap', 0.57, 0.68);
+        break;
+      case 'latch':
+        shot('latch', 0.55, 0.85);
+        break;
+      case 'tick':
+        shot('wood', 0.33, 1.53);
+        break;
+      case 'knock':
+        shot('wood', 0.7, 0.74);
+        shot('wood', 0.61, 0.72, 0.41);
+        break;
+      case 'cut':
+        shot('shutter', 0.46);
+        break;
+      case 'fan':
+        shot('release', 0.22, 0.74);
+        break;
+      case 'hit':
+        shot('snap', 0.83, 0.71);
+        shot('shutter', 0.56, 1.09);
+        break;
+      case 'wind':
+        shot('wind', 0.66, 1.25, 0, 0.65);
+        break;
+      case 'stop':
+        shot('release', 0.56);
+        break;
+      case 'tap':
+        shot('key', 0.55);
+        break;
+    }
+  }
+  function stop() {
+    coda(null);
+    for (const s of active) {
+      try {
+        s.stop();
+      } catch {}
+    }
+    active.clear();
+  }
+  function enable(value) {
+    decided = true;
+    on = value;
+    mediaSession(value);
+    if (value && !music) {
+      // play() runs on this exact tap, before the asynchronous sample decoding.
+      if (appleMobile && typeof Audio === 'function') {
+        try {
+          music = nativeAlbumScore(report);
+          volume();
+        } catch {
+          music = null;
+        }
+      }
+      if (!ctx)
+        try {
+          setup();
+        } catch {
+          ctx = null;
+          bus = null;
+        }
+      if (!music && typeof Audio === 'function') nativeBackup();
+    }
+    if (ctx && value) {
+      resume();
+      gain(bus.gain, 0.6);
+    }
+    volume();
+    if (!value) {
+      report('off');
+      if (ctx) {
+        stop();
+        gain(bus.gain, 0);
+        setTimeout(() => {
+          if (!on) ctx.suspend().catch(() => {});
+        }, 160);
+      }
+    } else if (!music) report('retry');
+    for (const el of document.querySelectorAll('[data-media],#print-film')) el.muted = !value;
+    return on;
+  }
+  function again() {
+    if (!on || !music) return enable(true);
+    mediaSession(true);
+    music.retry?.();
+    resume();
+    volume();
+    return true;
+  }
+  function space(n) {
+    if (n === where) return;
+    where = n;
+    volume();
+    if (n === 'mute' && on && !ctx) music?.prepareCue?.();
+  }
+  function musicLevel(value) {
+    if (!Number.isFinite(value)) return;
+    levelMusic = Math.max(0, Math.min(1, value));
+    if (!on && levelMusic > 0) enable(true);
+    else volume();
+  }
+  function enter() {
+    if (!decided) enable(true);
+    else if (phase === 'retry') again();
+  }
+  function resume() {
+    if (!on || document.hidden) return;
+    mediaSession(true);
+    if (ctx && ctx.state !== 'running') {
+      try {
+        const r = ctx.resume();
+        if (r) r.catch(nativeBackup);
+      } catch {
+        nativeBackup();
+      }
+    }
+  }
+  document.addEventListener('pointerup', resume, { passive: true });
+  window.addEventListener('pagehide', () => {
+    mediaSession(false);
+    if (ctx) {
+      stop();
+      ctx.suspend().catch(() => {});
+    }
+  });
+  window.addEventListener('pageshow', resume);
+  document.addEventListener('visibilitychange', () => {
+    if (!on) return;
+    if (document.hidden) {
+      stop();
+      if (ctx) ctx.suspend().catch(() => {});
+      mediaSession(false);
+    } else resume();
+  });
+  return {
+    play,
+    space,
+    stop,
+    coda,
+    enter,
+    musicLevel,
+    musicAmount: () => levelMusic,
+    status: () => phase,
+    deviceVolume: () => (music ? !!music.fixed?.() : appleMobile),
+    restartMusic() {
+      if (music) music.reset();
+      where = 0;
+      volume();
+    },
+    enabled: () => on,
+    toggle: () => (phase === 'retry' ? again() : enable(!on)),
+    enable,
+    busy(v) {
+      if (v === busy) return;
+      busy = v;
+      volume();
+    },
+  };
+}

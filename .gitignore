@@ -1,0 +1,30 @@
+# Local settings and temporary files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.log
+*.tmp
+*.swp
+.vscode/
+.idea/
+.env
+.env.*
+node_modules/
+coverage/
+test-results/
+playwright-report/
+
+# Local exports, edits and drafts
+*.zip
+*.7z
+*.psd
+*.psb
+*.aep
+*.prproj
+*.wav
+*.mov
+*.bak
+*.orig
+/private/
+/work/
+/drafts/
