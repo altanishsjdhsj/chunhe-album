@@ -1,13 +1,13 @@
 /* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
 import { root, announce } from '../session.js?v=2f4964682cfc';
-import { appleMobile, nativeAlbumScore, albumScore, scoreBytes } from './score.js?v=fc740141d46d';
+import { media } from '../library.js?v=73b664bedbf0';
+import { appleMobile, nativeAlbumScore, albumScore } from './score.js?v=f61ee29f9bc8';
 /* Playback of the recorded mechanism, dialogue, audiovisual reels and score. */
 export function createMixer({ showPreferences }) {
   const samples = {},
     active = new Set();
   let ctx,
     bus,
-    ready,
     on = false,
     where = 0,
     bed = null,
@@ -18,6 +18,15 @@ export function createMixer({ showPreferences }) {
     phase = 'off',
     oldSession,
     watch = 0;
+  // Stream from the first playable bytes on touch devices and slow connections.
+  // Keep the crossfading Web Audio player when desktop loading is fast.
+  function preferStream() {
+    if (appleMobile || matchMedia('(pointer: coarse)').matches) return true;
+    const network = navigator.connection;
+    if (network?.saveData || ['slow-2g', '2g', '3g'].includes(network?.effectiveType)) return true;
+    const nav = performance.getEntriesByType?.('navigation')?.[0];
+    return (nav?.responseEnd || 0) > 1000 || (nav?.domInteractive || 0) > 1800;
+  }
   function mediaSession(want) {
     if (!appleMobile) return;
     try {
@@ -37,8 +46,9 @@ export function createMixer({ showPreferences }) {
     if (phase === next) return;
     phase = next;
     root.dataset.soundState = next;
+    if (next === 'playing' || next === 'effects' || next === 'held') queueMicrotask(warmEffects);
     clearTimeout(watch);
-    if (next === 'loading' && !music?.native) watch = setTimeout(nativeBackup, 10000);
+    if (next === 'loading' && !music?.native) watch = setTimeout(nativeBackup, 22000);
     if (next === 'retry')
       announce(
         reason === 'NotAllowedError' ? '请轻点「重试」开始播放。' : '配乐没有播放，请轻点「重试」。',
@@ -73,37 +83,79 @@ export function createMixer({ showPreferences }) {
     bus.gain.value = 0.6;
     bus.connect(ctx.destination);
     if (!music) music = albumScore(ctx, bus, volume, report, nativeBackup);
-    ready = Promise.all(
-      [
-        'key',
-        'release',
-        'shutter',
-        'wood',
-        'snap',
-        'wind',
-        'hiss',
-        'rap',
-        'leaf',
-        'latch',
-        'ash',
-      ].map(async (name) => {
-        samples[name] = await ctx.decodeAudioData(await scoreBytes(name));
-      }),
-    )
-      .then(() => {
-        const s = ctx.createBufferSource();
-        s.buffer = samples.hiss;
-        s.loop = true;
-        bed = ctx.createGain();
-        bed.gain.value = 0;
-        s.connect(bed);
-        bed.connect(bus);
-        s.start();
-        volume();
-      })
-      .catch(() => {});
+    if (on && phase !== 'loading' && phase !== 'off') queueMicrotask(warmEffects);
+  }
+
+  // Reserve the first request for music. Fetch at most two background cues at
+  // a time and isolate failures so a missing click cannot suppress the tape hiss.
+  const pendingEffects = new Map();
+  const effectOrder = [
+    'key',
+    'release',
+    'wood',
+    'shutter',
+    'leaf',
+    'rap',
+    'snap',
+    'latch',
+    'wind',
+    'hiss',
+    'ash',
+  ];
+  let warming = false;
+  async function loadEffect(name) {
+    if (!ctx || samples[name]) return;
+    if (pendingEffects.has(name)) return pendingEffects.get(name);
+    const promise = (async () => {
+      try {
+        const response = await fetch(media[name], {
+          priority: 'low',
+          mode: 'same-origin',
+          credentials: 'omit',
+          redirect: 'error',
+        });
+        if (!response.ok) return;
+        const sample = await ctx.decodeAudioData(await response.arrayBuffer());
+        samples[name] = sample;
+        if (name === 'hiss' && !bed) {
+          const s = ctx.createBufferSource();
+          s.buffer = sample;
+          s.loop = true;
+          bed = ctx.createGain();
+          bed.gain.value = 0;
+          s.connect(bed);
+          bed.connect(bus);
+          s.start();
+          volume();
+        }
+      } catch {
+        // Retry on a later interaction rather than delaying playback.
+      } finally {
+        pendingEffects.delete(name);
+      }
+    })();
+    pendingEffects.set(name, promise);
+    return promise;
+  }
+  async function warmEffects() {
+    if (!on || !ctx || warming || document.hidden) return;
+    warming = true;
+    const queue = effectOrder.filter((name) => !samples[name]);
+    async function worker() {
+      while (on && !document.hidden && phase !== 'loading' && queue.length)
+        await loadEffect(queue.shift());
+    }
+    try {
+      await Promise.all([worker(), worker()]);
+    } finally {
+      warming = false;
+    }
   }
   function shot(name, level = 1, speed = 1, delay = 0, length = 0) {
+    if (on && ctx && !samples[name] && !document.hidden && phase !== 'loading') {
+      loadEffect(name);
+      return;
+    }
     if (!ctx || !on || !samples[name] || document.hidden) return;
     const s = ctx.createBufferSource(),
       v = ctx.createGain();
@@ -247,7 +299,7 @@ export function createMixer({ showPreferences }) {
     mediaSession(value);
     if (value && !music) {
       // play() runs on this exact tap, before the asynchronous sample decoding.
-      if (appleMobile && typeof Audio === 'function') {
+      if (preferStream() && typeof Audio === 'function') {
         try {
           music = nativeAlbumScore(report);
           volume();

@@ -103,7 +103,7 @@ function nativeAlbumScore(report) {
         watchStart = now;
         report('loading');
       }
-      if (now - watchStart > 8000) {
+      if (now - watchStart > 30000) {
         fail('timeout');
         return;
       }
@@ -269,7 +269,7 @@ function nativeAlbumScore(report) {
       cue(accentClock);
       return;
     }
-    const broken = !!player.error;
+    const broken = !!player.error || blocked;
     blocked = false;
     stop();
     if (broken && track) {
@@ -290,6 +290,10 @@ function nativeAlbumScore(report) {
     player.load();
     delete document.documentElement.dataset.score;
   }
+  // A slow transfer that still delivers audio is not a failed play gesture.
+  player.addEventListener('progress', () => {
+    if (waiting && !live && !blocked && player.buffered.length) watchStart = performance.now();
+  });
   player.addEventListener('playing', monitor);
   player.addEventListener('timeupdate', () => {
     if (!live && waiting) monitor();
