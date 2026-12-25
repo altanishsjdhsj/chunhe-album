@@ -1,3 +1,4 @@
+/* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
 /* Dialogs and last ten seconds. Film timing lives in film.js. */
 dialog {
   color: #31251b;
@@ -1085,7 +1086,7 @@ html:has(dialog[open]) {
   }
 }
 
-/* Archival gestures are optional. Continuous reading reveals the whole story. */
+/* Flips and photographic annotations share their parent print. */
 .reversible .mount {
   isolation: isolate;
 }
@@ -1195,10 +1196,17 @@ html:has(dialog[open]) {
   box-shadow: 0 0 3px #472e19ba;
 }
 .person[aria-pressed='true'] span,
-.person:hover span {
+.person:focus-visible span {
   width: 23px;
   height: 23px;
   background: #832618c9;
+}
+@media (hover: hover) and (pointer: fine) {
+  .person:hover span {
+    box-shadow:
+      0 0 0 4px #fff5dc80,
+      0 1px 6px #341803cc;
+  }
 }
 .person:focus-visible {
   outline: 2px solid white;
@@ -1384,7 +1392,7 @@ html:has(dialog[open]) {
     height: 6px;
   }
   .person[aria-pressed='true'] span,
-  .person:hover span {
+  .person:focus-visible span {
     width: 19px;
     height: 19px;
   }

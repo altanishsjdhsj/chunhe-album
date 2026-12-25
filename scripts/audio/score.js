@@ -1,14 +1,9 @@
-import { media, requestClip } from '../library.js';
+/* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
+import { media as nativeMedia, sourceAudio, requestClip } from '../library.js?v=73b664bedbf0';
 /* The three beds are already-recorded, edited excerpts from the same Sound score.
    Only the current movement is requested. The outgoing movement keeps playing
    during a slow download. The reader can silence music and keep voices audible. */
-function scoreBytes(name) {
-  if (!['day', 'dusk', 'paper'].includes(name)) throw Error('Unknown score');
-  return fetch(media[name], { mode: 'same-origin', credentials: 'omit' }).then((r) => {
-    if (!r.ok) throw Error('Score unavailable');
-    return r.arrayBuffer();
-  });
-}
+const scoreBytes = sourceAudio;
 function scorePart(n) {
   return n === 'film' || n === 'mute' || n === 'room' || n === 'back' || n === 11 || n === 12
     ? 'paper'
@@ -164,11 +159,11 @@ function nativeAlbumScore(report) {
       try {
         player.volume = 1;
       } catch {}
-    player.src = cueFile || media.closing;
+    player.src = cueFile || nativeMedia.closing;
     player.load();
   }
   function enableCueSeeking() {
-    if (cueFile || makingCopy || media.closing.startsWith('data:')) return;
+    if (cueFile || makingCopy || nativeMedia.closing.startsWith('data:')) return;
     makingCopy = true;
     requestClip('closing')
       .then((url) => {
@@ -258,7 +253,7 @@ function nativeAlbumScore(report) {
       stop();
       blocked = false;
       track = name;
-      player.src = media[name];
+      player.src = nativeMedia[name];
     }
     if (blocked) return;
     if (!fixed) {
@@ -278,8 +273,10 @@ function nativeAlbumScore(report) {
     blocked = false;
     stop();
     if (broken && track) {
-      const url = media[track];
-      player.src = url.startsWith('data:') ? url : url + '?replay=' + serial;
+      const url = nativeMedia[track];
+      player.src = url.startsWith('data:')
+        ? url
+        : url + (url.includes('?') ? '&' : '?') + 'replay=' + serial;
     }
     if (goal) play();
   }
@@ -459,4 +456,4 @@ function albumScore(ctx, bus, volumeChanged, report, backup) {
   return { sync, reset };
 }
 
-export { appleMobile, nativeAlbumScore, albumScore };
+export { appleMobile, nativeAlbumScore, albumScore, scoreBytes };

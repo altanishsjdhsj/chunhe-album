@@ -1,11 +1,7 @@
-:root {
-  --art5: url('../assets/images/paper/album-stock.webp');
-  --art8: url('../assets/images/album/birthday.webp');
-}
+/* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
 /* The album paper stays still. Only its exposure and edge shade change. */
 :root {
-  --song:
-    STZhongsong, '华文中宋', 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', SimSun, serif;
+  --song: STZhongsong, '华文中宋', 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', SimSun, serif;
   --kai: STKaiti, '华文楷体', KaiTi, 'Kaiti SC', 'Noto Serif SC', 'Songti SC', serif;
   --brush: STXingkai, '华文行楷', var(--kai);
   --ink: #332419;
@@ -962,17 +958,7 @@ time {
   opacity: 0;
   transition: opacity 1.15s;
   mask-image: linear-gradient(to right, transparent 52%, black 56%, black 92%, transparent 96%);
-  clip-path: polygon(
-    67% 0,
-    100% 0,
-    100% 100%,
-    64% 100%,
-    64% 65%,
-    51% 66%,
-    51% 53%,
-    64% 53%,
-    67% 42%
-  );
+  clip-path: polygon(67% 0, 100% 0, 100% 100%, 64% 100%, 64% 65%, 51% 66%, 51% 53%, 64% 53%, 67% 42%);
 }
 .later .second-print {
   opacity: 1;
@@ -1382,4 +1368,9 @@ time {
     opacity: 1;
     filter: none;
   }
+}
+
+:root {
+  --art5: url('../assets/images/paper/album-stock.webp?v=7a41713864f9');
+  --art8: url('../assets/images/album/birthday.webp?v=43b2ad3bd91e');
 }

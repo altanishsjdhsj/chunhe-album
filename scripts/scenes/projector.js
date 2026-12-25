@@ -1,5 +1,6 @@
-import { $, $$, movie, gentle, state } from '../session.js';
-import { media } from '../library.js';
+/* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
+import { $, $$, movie, gentle, state } from '../session.js?v=2f4964682cfc';
+import { media as nativeMedia } from '../library.js?v=73b664bedbf0';
 export function createProjector({ sounds, pauseMedia, jump, getActive }) {
   /* Normal playback is a single synced track. The quiet edition uses
    stills, so no startling frame or sudden closing sound can leak through. */
@@ -10,6 +11,7 @@ export function createProjector({ sounds, pauseMedia, jump, getActive }) {
   const afterFilm = $('[data-action=next]'),
     playOn = $('.continue-film'),
     takeVideo = $('#print-film');
+  const filmPause = $('.freeze-film');
   let frame = 0,
     origin = 0,
     freeze = 0,
@@ -47,6 +49,7 @@ export function createProjector({ sounds, pauseMedia, jump, getActive }) {
     movie.classList.add('finished');
     afterFilm.hidden = false;
     playOn.hidden = true;
+    filmPause.hidden = true;
     sounds.space(11);
     sounds.play('fan');
     afterFilm.focus({ preventScroll: true });
@@ -125,6 +128,7 @@ export function createProjector({ sounds, pauseMedia, jump, getActive }) {
     if (projected) takeVideo.pause();
     stage.classList.add('interrupted');
     playOn.hidden = false;
+    filmPause.hidden = true;
     if (!document.hidden) playOn.focus({ preventScroll: true });
   }
   function startProjection() {
@@ -150,8 +154,9 @@ export function createProjector({ sounds, pauseMedia, jump, getActive }) {
     if (!playing || !held || !movie.open || document.hidden) return;
     held = false;
     playOn.hidden = true;
+    filmPause.hidden = false;
     stage.classList.remove('interrupted');
-    $('[data-action=skip]').focus({ preventScroll: true });
+    filmPause.focus({ preventScroll: true });
     if (projected) startProjection();
     else origin += performance.now() - freeze;
     freeze = 0;
@@ -170,6 +175,7 @@ export function createProjector({ sounds, pauseMedia, jump, getActive }) {
     movie.classList.remove('finished');
     afterFilm.hidden = true;
     playOn.hidden = true;
+    filmPause.hidden = false;
     stage.classList.remove('projecting', 'interrupted');
     shot('slate');
     countTo(0);
@@ -181,7 +187,7 @@ export function createProjector({ sounds, pauseMedia, jump, getActive }) {
       const cut = innerHeight > innerWidth ? 'portrait' : 'wide';
       if (cut !== selectedCut || takeVideo.error) {
         selectedCut = cut;
-        takeVideo.src = media[cut];
+        takeVideo.src = nativeMedia[cut];
       } else {
         try {
           takeVideo.currentTime = 0;
@@ -206,7 +212,7 @@ export function createProjector({ sounds, pauseMedia, jump, getActive }) {
     stage.classList.remove('projecting', 'interrupted');
     shot('dark');
     sounds.space(getActive());
-    jump('#c11');
+    jump('#c11', false, true);
   }
   takeVideo.addEventListener('ended', () => {
     if (projected && takeVideo.ended) endReel();
@@ -241,5 +247,5 @@ export function createProjector({ sounds, pauseMedia, jump, getActive }) {
     warm.observe($('#c10'));
   }
 
-  return { beginFilm, continueFilm, finishFilm };
+  return { beginFilm, continueFilm, finishFilm, interruptFilm };
 }

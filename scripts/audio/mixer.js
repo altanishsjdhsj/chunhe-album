@@ -1,12 +1,13 @@
-import { root, announce } from '../session.js';
-import { media } from '../library.js';
-import { appleMobile, nativeAlbumScore, albumScore } from './score.js';
+/* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
+import { root, announce } from '../session.js?v=2f4964682cfc';
+import { appleMobile, nativeAlbumScore, albumScore, scoreBytes } from './score.js?v=fc740141d46d';
 /* Playback of the recorded mechanism, dialogue, audiovisual reels and score. */
 export function createMixer({ showPreferences }) {
   const samples = {},
     active = new Set();
   let ctx,
     bus,
+    ready,
     on = false,
     where = 0,
     bed = null,
@@ -40,9 +41,7 @@ export function createMixer({ showPreferences }) {
     if (next === 'loading' && !music?.native) watch = setTimeout(nativeBackup, 10000);
     if (next === 'retry')
       announce(
-        reason === 'NotAllowedError'
-          ? '请轻点「重试」开始播放。'
-          : '配乐没有播放，请轻点「重试」。',
+        reason === 'NotAllowedError' ? '请轻点「重试」开始播放。' : '配乐没有播放，请轻点「重试」。',
       );
     Promise.resolve().then(showPreferences);
   }
@@ -58,19 +57,12 @@ export function createMixer({ showPreferences }) {
       report('retry');
     }
   }
-  const gain = (param, value, speed = 0.035) =>
-    param.setTargetAtTime(value, ctx.currentTime, speed);
+  const gain = (param, value, speed = 0.035) => param.setTargetAtTime(value, ctx.currentTime, speed);
   function volume() {
     if (music) music.sync(where, busy, on, levelMusic);
     if (!bed) return;
     const level =
-      busy || where === 'mute'
-        ? 0
-        : where === 'film'
-          ? 0.133
-          : where >= 6 && where <= 11
-            ? 0.064
-            : 0;
+      busy || where === 'mute' ? 0 : where === 'film' ? 0.133 : where >= 6 && where <= 11 ? 0.064 : 0;
     gain(bed.gain, level, where === 'mute' || busy ? 0.024 : 0.39);
   }
   function setup() {
@@ -81,11 +73,8 @@ export function createMixer({ showPreferences }) {
     bus.gain.value = 0.6;
     bus.connect(ctx.destination);
     if (!music) music = albumScore(ctx, bus, volume, report, nativeBackup);
-
-    // Let the music request start on the original tap. A missing mechanical
-    // sound must not silence the other tracks or prevent the reader from opening.
-    queueMicrotask(() => {
-      for (const name of [
+    ready = Promise.all(
+      [
         'key',
         'release',
         'shutter',
@@ -97,46 +86,24 @@ export function createMixer({ showPreferences }) {
         'leaf',
         'latch',
         'ash',
-      ])
-        loadEffect(name);
-    });
-  }
-
-  const loading = new Set();
-  async function loadEffect(name) {
-    if (!ctx || loading.has(name) || samples[name] || !media[name]) return;
-    loading.add(name);
-    try {
-      const response = await fetch(media[name], {
-        mode: 'same-origin',
-        credentials: 'omit',
-        priority: 'low',
-      });
-      if (!response.ok) return;
-      const data = await response.arrayBuffer();
-      samples[name] = await ctx.decodeAudioData(data);
-      if (name === 'hiss') {
-        const source = ctx.createBufferSource();
-        source.buffer = samples.hiss;
-        source.loop = true;
+      ].map(async (name) => {
+        samples[name] = await ctx.decodeAudioData(await scoreBytes(name));
+      }),
+    )
+      .then(() => {
+        const s = ctx.createBufferSource();
+        s.buffer = samples.hiss;
+        s.loop = true;
         bed = ctx.createGain();
         bed.gain.value = 0;
-        source.connect(bed);
+        s.connect(bed);
         bed.connect(bus);
-        source.start();
+        s.start();
         volume();
-      }
-    } catch {
-      // Leave this cue silent. A later gesture can try it again.
-    } finally {
-      loading.delete(name);
-    }
+      })
+      .catch(() => {});
   }
   function shot(name, level = 1, speed = 1, delay = 0, length = 0) {
-    if (ctx && on && !samples[name] && !document.hidden) {
-      loadEffect(name);
-      return;
-    }
     if (!ctx || !on || !samples[name] || document.hidden) return;
     const s = ctx.createBufferSource(),
       v = ctx.createGain();

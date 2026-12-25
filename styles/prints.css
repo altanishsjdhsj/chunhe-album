@@ -1,3 +1,4 @@
+/* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
 /* Album revision. Let the ordinary paper and the repair work lead the story. */
 .folio-entry {
   display: inline-flex;
@@ -977,13 +978,7 @@ body .base {
     letter-spacing: 0.008em;
   }
   .passages {
-    background: linear-gradient(
-      transparent 43%,
-      #0001 48%,
-      #0507056f 66%,
-      #080905c9 83%,
-      #090a08b9
-    );
+    background: linear-gradient(transparent 43%, #0001 48%, #0507056f 66%, #080905c9 83%, #090a08b9);
   }
   .memory-beat {
     padding: 1.4em 7.4% 7.3vh;

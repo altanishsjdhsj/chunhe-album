@@ -1,6 +1,26 @@
-import { $, $$, gentle, state, save, classes, catalog, movie, restart } from '../session.js';
-import { lightEdges } from './embers.js';
-export function createEnding({ sounds, pauseMedia, showTraces, soundScene, leaveTrace, schedule }) {
+/* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
+import {
+  $,
+  $$,
+  gentle,
+  state,
+  save,
+  classes,
+  catalog,
+  movie,
+  restart,
+  endCopy,
+} from '../session.js?v=2f4964682cfc';
+import { lightEdges } from './embers.js?v=e6e50fef35a9';
+export function createEnding({
+  sounds,
+  pauseMedia,
+  showTraces,
+  soundScene,
+  leaveTrace,
+  schedule,
+  openSheet,
+}) {
   /* The viewpoint stays behind the paper. The image of the smile is held,
    uncaptained, until the reader chooses to reopen the album. */
   const lastLight = $('#last-light'),
@@ -13,6 +33,17 @@ export function createEnding({ sounds, pauseMedia, showTraces, soundScene, leave
     revisit = $('.revisit'),
     fireImages = $$('.cinder-frame img');
   const charring = lightEdges($('.embers'));
+  const pauseLast = $('.still-page'),
+    closingOptions = $('.closing-options'),
+    readLast = $('.closing-copy');
+  let codaPaused = false;
+  function setCodaPause(paused) {
+    codaPaused = paused;
+    closing.classList.toggle('on-hold', paused);
+    const label = paused ? '继续尾声' : '暂停尾声';
+    pauseLast.setAttribute('aria-label', label);
+    pauseLast.title = label;
+  }
   let lastGap = 0.275,
     stoppedAt = 0.12;
   let closingQuiet = false,
@@ -46,7 +77,9 @@ export function createEnding({ sounds, pauseMedia, showTraces, soundScene, leave
       p.setAttribute('aria-hidden', String(i !== index));
     });
     if (index === 0 || index >= 6) oldRule.hidden = true;
+    const knocking = document.activeElement === lastKnock;
     lastKnock.hidden = index >= 6;
+    if (knocking && lastKnock.hidden) pauseLast.focus({ preventScroll: true });
     lastKnock.querySelector('span').textContent = index === 0 ? '再敲两下' : '';
     lastKnock.setAttribute('aria-label', index === 0 ? '在相纸里面再敲两下' : '叩一下相纸');
     if (index === 5) {
@@ -78,12 +111,17 @@ export function createEnding({ sounds, pauseMedia, showTraces, soundScene, leave
     closingQuiet = false;
     codaElapsed = 0;
     codaStarted = false;
+    setCodaPause(false);
+    pauseLast.hidden = false;
+    closingOptions.hidden = true;
+    if (endCopy.open) endCopy.close();
+    endCopy.querySelector('.last-lines').replaceChildren();
     codaFinished = false;
     codaMoment = -1;
     codaTap = -Infinity;
     setMoment(0);
     gap(0.275);
-    classes.remove('in-album');
+    classes.remove('in-album', 'show-end-links');
     brazier.hidden = true;
     revisit.hidden = true;
     closing.classList.remove('touched', 'sealed', 'in-view', 'visual', 'watching', 'held');
@@ -171,10 +209,15 @@ export function createEnding({ sounds, pauseMedia, showTraces, soundScene, leave
       sounds.coda(t * 0.001);
       if (t >= fallAt) firelight(t, m, still);
       if (t >= stillAt) {
+        const hadFocus = document.activeElement === pauseLast;
         codaRunning = false;
         codaFinished = true;
+        pauseLast.hidden = true;
+        closingOptions.hidden = false;
         revisit.hidden = false;
         closing.classList.add('held');
+        classes.add('show-end-links');
+        if (hadFocus) revisit.focus({ preventScroll: true });
         sounds.coda(null);
         return;
       }
@@ -184,12 +227,14 @@ export function createEnding({ sounds, pauseMedia, showTraces, soundScene, leave
   function runCoda() {
     if (
       codaRunning ||
+      codaPaused ||
       codaFinished ||
       !codaInView ||
       document.hidden ||
       catalog.open ||
       movie.open ||
-      restart.open
+      restart.open ||
+      endCopy.open
     )
       return;
     codaBegan = performance.now();
@@ -218,11 +263,16 @@ export function createEnding({ sounds, pauseMedia, showTraces, soundScene, leave
         if (!gentle()) sounds.play('leaf');
       }
     }
-    if (document.hidden || catalog.open || movie.open || restart.open) haltCoda();
+    if (document.hidden || catalog.open || movie.open || restart.open || endCopy.open) haltCoda();
     else runCoda();
   }
   function knockAgain(e) {
     if (lastLight.hidden || codaMoment >= 6 || codaTap + 300 > performance.now()) return;
+    if (codaPaused) {
+      if (!e.target.closest('.last-knock')) return;
+      setCodaPause(false);
+      runCoda();
+    }
     if (!codaInView) {
       closing.scrollIntoView({ block: 'center', behavior: 'instant' });
       updateCoda(innerHeight);
@@ -244,6 +294,26 @@ export function createEnding({ sounds, pauseMedia, showTraces, soundScene, leave
       if (codaMoment >= 3) oldRule.hidden = false;
     }
   }
+  pauseLast.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (codaFinished) return;
+    setCodaPause(!codaPaused);
+    if (codaPaused) haltCoda();
+    else runCoda();
+  });
+  readLast.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!codaFinished) return;
+    const box = endCopy.querySelector('.last-lines');
+    if (!box.childElementCount)
+      for (const line of lastWords) {
+        const p = document.createElement('p');
+        p.textContent = line.textContent;
+        box.append(p);
+      }
+    openSheet(endCopy);
+    endCopy.scrollTop = 0;
+  });
   closing.addEventListener('click', knockAgain);
   revisit.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -269,5 +339,6 @@ export function createEnding({ sounds, pauseMedia, showTraces, soundScene, leave
     updateCoda,
     haltCoda,
     resetCoda,
+    imageReady,
   };
 }

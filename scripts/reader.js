@@ -1,3 +1,4 @@
+/* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
 import {
   $,
   $$,
@@ -6,10 +7,10 @@ import {
   movie,
   catalog,
   restart,
+  endCopy,
   parts,
   compare,
   reduced,
-  narrow,
   state,
   saving,
   save,
@@ -17,15 +18,17 @@ import {
   pressed,
   gentle,
   resetState,
-} from './session.js';
-import { assets, registerPhotos, warmFinalPhotos } from './library.js';
-import { createMixer } from './audio/mixer.js';
-import { connectPlayers } from './players.js';
-import { watchPortrait } from './scenes/portrait.js';
-import { createProjector } from './scenes/projector.js';
-import { createEnding } from './scenes/ending.js';
-import { createPrint } from './scenes/print.js';
-import { trackLayout } from './layout.js';
+} from './session.js?v=2f4964682cfc';
+import { assets, registerPhotos } from './library.js?v=73b664bedbf0';
+import { createMixer } from './audio/mixer.js?v=6c1e081f0074';
+import { connectPlayers } from './players.js?v=0fa0f5ee09f4';
+import { watchPortrait } from './scenes/portrait.js?v=8911c1d133a7';
+import { createProjector } from './scenes/projector.js?v=805055f8690b';
+import { createEnding } from './scenes/ending.js?v=7bea6c82b632';
+import { createPrint } from './scenes/print.js?v=722093fea5df';
+import { createRegister } from './scenes/register.js?v=d8c2aa0b6f66';
+import { createRepair } from './scenes/retouch.js?v=19ef15ade320';
+import { trackLayout } from './layout.js?v=4f2acd876c02';
 
 registerPhotos();
 let scheduling = 0,
@@ -73,79 +76,12 @@ function showPreferences() {
   option.setAttribute('aria-label', option.textContent + '配乐');
 }
 if (reduced.addEventListener) reduced.addEventListener('change', showPreferences);
-const firstPrint = $('.family .print-front img'),
-  hint = $('.person-note');
-const finalLine = $('#c12 [data-line="140"]');
+const hint = $('.family .person-note');
 const nightTape = $('[data-media="night"]');
-let finalTimer = 0;
-function canReadTail() {
-  if (
-    !state.borrowed ||
-    state.finale ||
-    movie.open ||
-    catalog.open ||
-    restart.open ||
-    document.hidden
-  )
-    return false;
-  const r = finalLine.getBoundingClientRect();
-  return r.height > 0 && r.bottom <= innerHeight - 14 && r.top >= $('.masthead').offsetHeight - 2;
-}
-function openTail() {
-  finalTimer = 0;
-  if (!canReadTail()) return;
-  state.finale = true;
-  state.high = 12;
-  paintMarks();
-  save();
-  schedule();
-}
-function checkTail() {
-  if (canReadTail()) {
-    if (!finalTimer) finalTimer = setTimeout(openTail, 300);
-  } else if (finalTimer) {
-    clearTimeout(finalTimer);
-    finalTimer = 0;
-  }
-}
-// Both negatives measure 1536 x 1024. These are positions *on the negative*,
-// independent of the mount, its border, the label, or the viewport.
-const origFace = [
-  ['外公', '左一', 350, 283, 424],
-  ['外婆', '左二', 533, 321, 448],
-  ['林禾，八岁', '中间', 754, 284, 410],
-  ['爸爸', '右二', 874, 91, 217],
-  ['妈妈，许秀云', '右一', 1145, 282, 426],
-];
-const faceLayout = [
-  ['外公', '左一', 350, 283, 424],
-  ['外婆', '左二', 533, 321, 448],
-  // Keep the two lapel markers clear of the child's face on the second print.
-  ['林禾，八岁', '中间', 754, 284, 410],
-  ['爸爸', '后排左', 632, 91, 216],
-  ['姓名未留', '右一', 1163, 298, 449],
-  ['许秀云', '后排右', 876, 145, 252],
-];
-function registerPerson(b, row) {
-  const [name, label, x, eyes, point] = row;
-  const top = Math.max(0, eyes - 76),
-    height = point + 72 - top;
-  b.dataset.person = name;
-  b.setAttribute('aria-label', label + '，' + name);
-  b.style.left = (x / 1536) * 100 + '%';
-  b.style.top = (top / 1024) * 100 + '%';
-  b.style.height = (height / 1024) * 100 + '%';
-  b.style.setProperty('--dot-y', ((point - top) / height) * 100 + '%');
-}
-const emptyHint = '靠门这位，你还认得吗？';
-let applied = null;
-function personNote(b) {
-  const prefix = b.getAttribute('aria-label').split('，')[0];
-  hint.textContent = prefix + '　' + b.dataset.person;
-}
 function showTraces() {
   const touched = state.ended && state.knocked;
   classes.toggle('handled', touched);
+  classes.toggle('knocked', state.knocked);
   classes.toggle('scorched', state.ended && state.ash);
   const intro = $('.cover-type>p');
   if (!intro.dataset.first) intro.dataset.first = intro.textContent;
@@ -157,80 +93,39 @@ function showTraces() {
   $('.bargain').textContent = state.ended ? '家' : '一眼';
 }
 function leaveTrace() {
-  if (state.knocked || !state.borrowed) return;
+  if (state.knocked || !state.finale) return;
   state.knocked = true;
   save();
   showTraces();
 }
-function setFamily(removed) {
-  if (applied === removed) return;
-  applied = removed;
-  firstPrint.dataset.art = removed ? '14' : '2';
-  firstPrint.src = assets[removed ? 14 : 2];
-  firstPrint.alt = removed
-    ? '门边的椅子上坐了另一个人。原来的圈还在。'
-    : '河街林家五人，右侧的母亲双眼闭着，女孩穿着红皮鞋。';
-  $('.family figcaption span').textContent = removed
-    ? '林家合影　交付印相'
-    : '林家合影　第一张印相';
-  $('.family figcaption time').textContent = removed ? '2026.09.17' : '2006.09.17';
-  const cover = $('.street .mount img'),
-    stamp = $('.street .reissue');
-  cover.dataset.art = removed ? '14' : '1';
-  cover.src = assets[removed ? 14 : 1];
-  cover.alt = removed
-    ? '周家那张相片已经换成了林家，右侧多了一只按着相纸的手。'
-    : '河街周家全家福，椅子上搭着一件旧褂。';
-  stamp.textContent = removed ? '原样交付' : '重洗 127';
-  $('.street figcaption span').textContent = removed
-    ? '第一二七户　林家，五口。到齐。'
-    : '河街十二号　周家门口';
-  $('.street figcaption time').textContent = removed ? '2026.09' : '2006.09';
-  const people = removed ? faceLayout : origFace;
-  for (const b of $$('.person')) {
-    const row = people[+b.dataset.face];
-    b.hidden = !row;
-    pressed(b, false);
-    if (!row) continue;
-    registerPerson(b, row);
-  }
-  if (removed || state.verified) {
-    const b = $('.person[data-face="4"]');
-    pressed(b, true);
-    personNote(b);
-  } else hint.textContent = emptyHint;
-}
 function paintMarks() {
   const n = state.high;
-  for (const [name, val] of Object.entries({
+  const flags = {
     marked: n >= 3,
-    named: n >= 5,
+    named: state.named,
     cut: n >= 6,
     verified: state.verified,
     implicated: state.aware,
     borrowed: state.borrowed,
+    entered: state.finale,
     ended: state.ended,
-  })) {
-    classes.toggle(name, val);
-  }
+  };
+  for (const [name, val] of Object.entries(flags)) classes.toggle(name, val);
   for (const el of $$('[data-late]')) el.hidden = !state.borrowed;
-  if (state.borrowed) warmFinalPhotos(state.finale);
   for (const el of $$('[data-finale]')) el.hidden = !state.finale;
   if (state.finale) {
     if (!nightTape.hasAttribute('poster')) nightTape.poster = assets[nightTape.dataset.poster];
   } else nightTape.removeAttribute('poster');
-  $('.hold-record').hidden = !state.verified && !state.ended;
-  $('.hold-record b').textContent = state.ended ? '右一　未留姓名' : '右一　许秀云';
-  $('.cameo').hidden = !state.verified;
-  $('.proof-lift').disabled = state.borrowed;
-  $('.proof-lift').setAttribute(
-    'aria-label',
-    state.borrowed ? '清样，许秀云睁开了双眼' : '揭开衬纸，看看清样',
-  );
-  $('.lift-label button').hidden = state.borrowed;
-  $('.lift-label a').hidden = !state.borrowed;
-  $('.lift-label a').setAttribute('aria-label', '翻过清样');
-  setFamily(state.ended);
+  $('.inside-next').hidden = !state.finale;
+  $('.hold-record').hidden = !state.verified;
+  $('.hold-record b').textContent = state.finale
+    ? '右一　未留姓名'
+    : state.named
+      ? '右一　许秀云'
+      : '右一　妈妈';
+  $('.cameo').hidden = !state.named;
+  renderPrintDesk();
+  showRepair();
   showTraces();
   invalidatePlates();
   const r = $('#resume');
@@ -244,17 +139,21 @@ function paintMarks() {
           : '#night-reel'
         : state.borrowed && n <= 10
           ? '#project'
-          : '#c' + n;
+          : state.aligned && !state.sent
+            ? '#retouch'
+            : '#c' + n;
     r.href = dest;
     r.textContent =
       '书签　' +
       (dest === '#night-reel'
         ? '九月十七日　夜'
         : dest === '#after-print'
-          ? '给看样的人听'
+          ? '录音带　B 面'
           : dest === '#project'
             ? '最后十秒'
-            : $(dest + (dest === '#c1' ? ' .first h2' : ' h2')).textContent);
+            : dest === '#retouch'
+              ? '修复稿'
+              : $(dest + (dest === '#c1' ? ' .first h2' : ' h2')).textContent);
   }
   for (const b of $$('[data-print]')) pressed(b, b.dataset.print === state.view);
 }
@@ -269,7 +168,6 @@ function setPage(n) {
   const levels = n >= 6 && n <= 11;
   classes.toggle('pinned', levels);
   classes.toggle('closed-in', n >= 8 && n <= 11);
-  if (active !== -1 && n === 6 && n > active && !gentle()) sounds.play('knock');
   if (active !== -1 && n === 11 && n > active) sounds.play('fan');
   active = n;
 }
@@ -289,6 +187,8 @@ function flipPhoto(btn, force) {
   btn.querySelector('span').textContent = target ? '相片正面' : '背面题字';
   node.querySelector('.paper-back').setAttribute('aria-hidden', String(!target));
   node.querySelector('img').setAttribute('aria-hidden', String(target));
+  const face = node.querySelector('.print-front,.cropped');
+  if (face) face.inert = target;
   if (force == null) sounds.play('paper');
 }
 const compareLine = $('[data-line="53"]');
@@ -328,7 +228,7 @@ function showCompare() {
     if (active === 5) sounds.play('paper');
   }
 }
-const clue = $('#record-b .phrase:nth-child(4)'),
+const clue = $('#record-b .phrase:last-child'),
   backprint = $('.backprint');
 function soundScene() {
   if (movie.open) return;
@@ -341,10 +241,39 @@ function soundScene() {
         : active;
   sounds.space(room);
 }
+const underPalm = $('[data-foley="door"]');
+let playedAnswer = false;
+function storySound(h) {
+  if (active !== 6 || movie.open || catalog.open || document.hidden) return;
+  const r = underPalm.getBoundingClientRect();
+  if (r.top > h) {
+    playedAnswer = false;
+    return;
+  }
+  if (!playedAnswer && r.top < h * 0.78 && r.bottom > $('.masthead').offsetHeight) {
+    playedAnswer = true;
+    if (!gentle()) sounds.play('knock');
+  }
+}
+// Reserve the paper leaves still inside the envelope. Appending them must
+// never send the reading mark backwards under the reader's finger.
+function readingProgress(y, h) {
+  const base = $(state.sent ? '#c10' : '#c9').getBoundingClientRect();
+  const edge = base.top + y + base.height + (state.sent ? 0 : Math.max(1160, h * 2));
+  if (y <= edge) return (0.68 * y) / Math.max(1, edge);
+  if (!state.borrowed)
+    return 0.68 + 0.045 * limit((y - edge) / Math.max(1, root.scrollHeight - h - edge));
+  const room = $('#inside').getBoundingClientRect();
+  const shift = room.bottom + y - h;
+  if (y <= shift || !state.finale)
+    return 0.68 + 0.165 * limit((y - edge) / Math.max(1, shift - edge));
+  return 0.845 + 0.155 * limit((y - shift) / Math.max(1, root.scrollHeight - h - shift));
+}
 function repaint() {
   scheduling = 0;
   const height = innerHeight;
   measurePlates();
+  if (turningLayout()) return;
   restoreReading(height);
   const y = Math.max(0, scrollY),
     cursor = height * 0.43;
@@ -355,16 +284,13 @@ function repaint() {
   showTone(part.dataset.tone);
   classes.toggle('has-scrolled', y > height * 0.69);
   classes.toggle('at-end', root.scrollHeight - y - height < 235);
-  root.style.setProperty(
-    '--progress',
-    String(Math.min(1, y / Math.max(1, root.scrollHeight - height))),
-  );
+  root.style.setProperty('--progress', String(readingProgress(y, height)));
   let change = false;
   if (n > state.high) {
     state.high = n;
     change = true;
   }
-  if (state.finale && !state.aware && clue.getBoundingClientRect().top < height * 0.58) {
+  if (state.finale && !state.aware && clue.getBoundingClientRect().top < height * 0.79) {
     state.aware = true;
     change = true;
   }
@@ -379,25 +305,38 @@ function repaint() {
   }
   updateCoda(height);
   soundScene();
+  storySound(height);
   showCompare();
   updateExposure(height);
   alignPrintedLines();
-  checkTail();
   lidScene.track(height, y);
-  if (!movie.open && !catalog.open && !restart.open)
+  if (!movie.open && !catalog.open && !restart.open && !endCopy.open)
     rememberReading(part, height, Math.max(0, scrollY));
 }
 function schedule() {
   if (!scheduling) scheduling = requestAnimationFrame(repaint);
 }
-function jump(hash, smooth = false) {
+function focusReadingAnchor(dest) {
+  const added = !dest.matches('a[href],button,[tabindex],input,summary');
+  if (added) {
+    dest.tabIndex = -1;
+    dest.addEventListener('blur', () => dest.removeAttribute('tabindex'), { once: true });
+  }
+  dest.focus({ preventScroll: true });
+}
+function jump(hash, smooth = false, focus = false) {
   let dest = document.getElementById(hash.slice(1));
   if (!dest) return;
   forgetPosition();
-  if (!state.borrowed && dest.closest('[data-late],[data-finale]')) dest = $('#c10');
-  else if (!state.finale && dest.closest('[data-finale]')) dest = $('#c12');
-  else if (state.finale && !state.aware && ['#inside', '#end', '#last-light'].includes(hash))
+  if (!state.borrowed && dest.closest('[data-late],[data-finale]')) dest = currentWork();
+  else if (!state.finale && dest.closest('[data-finale]')) dest = $('#c11');
+  else if (state.finale && !state.aware && dest.closest('#c12,#paper-turn,#end,#last-light'))
     dest = $('#night-reel');
+  if (dest.closest('#proof,#c10') && !state.sent) dest = currentWork();
+  if (dest.closest('#retouch') && !state.named) dest = review;
+  if (dest.closest('#review') && review.hidden) dest = state.named ? repairTable : currentWork();
+  if (dest.hidden || dest.closest('[hidden]')) return;
+  if (focus) focusReadingAnchor(dest);
   const top =
     dest.getBoundingClientRect().top +
     scrollY -
@@ -423,16 +362,25 @@ function clearAlbum() {
   resetMedia();
   resetExposure();
   resetCoda();
+  resetPrintDesk();
+  resetRepair();
   lidScene.reset();
   sounds.stop();
   sounds.restartMusic();
   resetState();
+  playedAnswer = false;
   for (const b of $$('[data-action=reverse]')) flipPhoto(b, false);
   for (const b of $$('.person')) pressed(b, false);
-  $('.invitation').open = false;
+  const chair = $('[data-action=inspect-chair]');
+  if (chair.classList.contains('near-chair')) action(chair);
+  $('.invitation').open = true;
+  $('.river-view').open = false;
   hint.textContent = emptyHint;
-  applied = null;
   $('#screening span').textContent = '放映';
+  if (location.hash)
+    try {
+      history.replaceState(null, '', location.href.split('#')[0]);
+    } catch {}
   paintMarks();
   jump('#cover');
   save();
@@ -479,11 +427,37 @@ async function action(b) {
     case 'reverse':
       flipPhoto(b);
       break;
+    case 'merge':
+    case 'before':
+    case 'after':
+    case 'send-print':
+      doRepair(b.dataset.action, b);
+      break;
     case 'lift':
       liftPaper();
       break;
+    case 'retry':
+      retryExposure();
+      break;
+    case 'read-print':
+      liftPaper(true);
+      break;
+    case 'inspect-chair': {
+      const zoomed = b.classList.toggle('near-chair');
+      b.querySelector('.chair-hint').textContent = zoomed ? '－ 看全照' : '＋ 放大木椅';
+      b.setAttribute('aria-label', zoomed ? '看周家全照' : '放大周家门边的椅子');
+      pressed(b, zoomed);
+      sounds.play('paper');
+      break;
+    }
+    case 'loupe':
+      toggleLoupe();
+      break;
     case 'transcript':
-      jump('#c11');
+      jump('#c11', false, true);
+      break;
+    case 'freeze':
+      interruptFilm();
       break;
     case 'project':
       beginFilm();
@@ -502,6 +476,11 @@ async function action(b) {
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('a,button');
   if (!el) return;
+  if (el === innerNext) {
+    ev.preventDefault();
+    nextShot();
+    return;
+  }
   if (el.matches('a[href^="#"]') && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) {
     ev.preventDefault();
     if (catalog.open) catalog.close();
@@ -510,7 +489,7 @@ document.addEventListener('click', (ev) => {
       showPreferences();
     }
     const h = el.getAttribute('href');
-    jump(h, h === '#c1' && scrollY < 220);
+    jump(h, h === '#c1' && scrollY < 220, ev.detail === 0);
     return;
   }
   if (el.dataset.print) {
@@ -521,19 +500,15 @@ document.addEventListener('click', (ev) => {
     return;
   }
   if (el.dataset.face != null) {
-    for (const dot of $$('.person')) pressed(dot, dot === el);
-    if (el.dataset.face === '4' && !state.ended && !state.verified) {
-      const spread = el.closest('.paired'),
-        top = spread.getBoundingClientRect().top;
-      state.verified = true;
-      save();
-      paintMarks();
-      const moved = spread.getBoundingClientRect().top - top;
-      if (Math.abs(moved) > 0.6) scrollBy(0, moved);
-      schedule();
-    }
-    personNote(el);
-    sounds.play('paper');
+    chooseSeat(el);
+    return;
+  }
+  if (el.dataset.name != null) {
+    chooseName(el);
+    return;
+  }
+  if (el.dataset.plate) {
+    selectPlate(el.dataset.plate);
     return;
   }
   if (el.dataset.action) action(el);
@@ -553,7 +528,8 @@ volumeSlider.addEventListener('input', () => {
   showPreferences();
 });
 displayVolume();
-for (const panel of [catalog, restart]) {
+for (const panel of [catalog, restart, endCopy]) {
+  panel.addEventListener('close', schedule);
   panel.addEventListener('click', (ev) => {
     if (ev.target !== panel) return;
     const r = panel.getBoundingClientRect();
@@ -580,30 +556,71 @@ function startAlbum() {
   repaint();
 }
 
-// Keep observers, dialogs and the photo layers ready before restoring a chapter.
+// Connect every scene before restoring a saved chapter or following a deep link.
 const { resetMedia, pauseMedia } = connectPlayers({ sounds, paintMarks, showPreferences });
 const lidScene = watchPortrait({ schedule, getActive });
-const { beginFilm, continueFilm, finishFilm } = createProjector({
+const { beginFilm, continueFilm, finishFilm, interruptFilm } = createProjector({
   sounds,
   pauseMedia,
   jump,
   getActive,
 });
-const ending = createEnding({ sounds, pauseMedia, showTraces, soundScene, leaveTrace, schedule });
-const { updateCoda, haltCoda, resetCoda } = ending;
-const { updateExposure, resetExposure, liftPaper, layout } = createPrint({
+const ending = createEnding({
   sounds,
-  jump,
-  schedule,
-  paintMarks,
+  pauseMedia,
+  showTraces,
+  soundScene,
   leaveTrace,
+  schedule,
+  openSheet,
 });
+const { updateCoda, haltCoda, resetCoda, imageReady } = ending;
+const { updateExposure, resetExposure, liftPaper, retryExposure, innerNext, nextShot, layout } =
+  createPrint({
+    sounds,
+    jump,
+    schedule,
+    paintMarks,
+    leaveTrace,
+    imageReady,
+    forgetPosition: () => forgetPosition(),
+  });
+const { limit } = layout;
 const {
   measurePlates,
+  turningLayout,
   restoreReading,
   alignPrintedLines,
   rememberReading,
   invalidatePlates,
   forgetPosition,
 } = trackLayout({ schedule, getPhase: () => comparePhase, comparePosition, layout });
+const {
+  emptyHint,
+  renderPrintDesk,
+  review,
+  resetPrintDesk,
+  toggleLoupe,
+  chooseSeat,
+  chooseName,
+  selectPlate,
+} = createRegister({ sounds, schedule, paintMarks, forgetPosition });
+const { showRepair, currentWork, repairTable, resetRepair, doRepair } = createRepair({
+  sounds,
+  review,
+  paintMarks,
+  jump,
+});
+// Keep the attribution readable even on the smallest screens without moving the story.
+const rightsNote = catalog.querySelector('.author-note');
+rightsNote.addEventListener('toggle', () => {
+  if (!catalog.open || !rightsNote.open) return;
+  const rect = rightsNote.getBoundingClientRect(),
+    top = catalog.getBoundingClientRect().top;
+  if (rect.height > catalog.clientHeight - 50) catalog.scrollTop += rect.top - top - 22;
+  else catalog.scrollTop = catalog.scrollHeight;
+});
+catalog.addEventListener('close', () => {
+  rightsNote.open = false;
+});
 startAlbum();

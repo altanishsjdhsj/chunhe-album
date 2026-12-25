@@ -1,9 +1,47 @@
-import { parts, narrow, state, $, movie, root } from './session.js';
+/* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
+import { parts, narrow, state, $, movie, root } from './session.js?v=2f4964682cfc';
 export function trackLayout({ schedule, getPhase, comparePosition, layout }) {
-  const { proofScene, innerScene, proofStick, fixedPrint, limit } = layout;
+  const { proofScene, innerScene, turnLeaf, proofStick, fixedPrint, limit } = layout;
   /* Remember a location within the open print. Pixel scroll offsets refer to the
    whole document, whose length changes dramatically on a phone rotation. */
-  let readingFrame = null;
+  let readingFrame = null,
+    turningPage = null;
+  // WebKit can report the new screen size one frame before its media queries
+  // have laid out the page. Keep the original bookmark until the new page
+  // height survives a second frame. Never persist a chapter from that gap.
+  function turningLayout() {
+    const old = readingFrame;
+    if (!old || !old.y || old.w === innerWidth || old.section.hidden || movie.open) {
+      turningPage = null;
+      return false;
+    }
+    if (!turningPage || turningPage.from !== old || turningPage.width !== innerWidth) {
+      turningPage = { from: old, width: innerWidth, frames: 0, height: 0, stable: 0 };
+    }
+    const turn = turningPage;
+    const documentHeight = root.scrollHeight;
+    turn.stable = Math.abs(turn.height - documentHeight) < 2 ? turn.stable + 1 : 0;
+    turn.height = documentHeight;
+    if (++turn.frames < 6 && turn.stable < 2) {
+      plateLayoutDirty = true;
+      schedule();
+      return true;
+    }
+    turningPage = null;
+    return false;
+  }
+  for (const event of ['pointerdown', 'wheel', 'touchstart', 'keydown']) {
+    window.addEventListener(
+      event,
+      () => {
+        if (turningPage) {
+          turningPage = null;
+          readingFrame = null;
+        }
+      },
+      { passive: true },
+    );
+  }
   const pairedPrints = new Map(parts.map((section) => [section, section.querySelector('.paired')]));
   // In portrait the last lines leave the screen with the photograph. Store
   // line boxes on layout changes, not on each scroll tick. The clipping edge
@@ -100,13 +138,16 @@ export function trackLayout({ schedule, getPhase, comparePosition, layout }) {
   }
   function rememberReading(section, h, y) {
     const pair = pairedPrints.get(section);
-    const block = section === proofScene || section === innerScene ? section : pair;
+    const block =
+      section === proofScene || section === innerScene || section === turnLeaf.node ? section : pair;
     const pin =
       section === proofScene
         ? proofStick
         : section === innerScene
           ? fixedPrint
-          : pair?.querySelector('.side');
+          : section === turnLeaf.node
+            ? turnLeaf.pin
+            : pair?.querySelector('.side');
     const u = { w: innerWidth, h, y, section };
     if (block && pin) {
       const range = pinRange(block, pin);
@@ -116,12 +157,7 @@ export function trackLayout({ schedule, getPhase, comparePosition, layout }) {
         u.pin = pin;
         u.progress = limit(t);
         u.range = range;
-        if (
-          section.id === 'c5' &&
-          state.view === 'auto' &&
-          getPhase() >= -0.25 &&
-          getPhase() <= 1.25
-        )
+        if (section.id === 'c5' && state.view === 'auto' && getPhase() >= -0.25 && getPhase() <= 1.25)
           u.reprint = getPhase();
       }
     }
@@ -167,6 +203,7 @@ export function trackLayout({ schedule, getPhase, comparePosition, layout }) {
 
   return {
     measurePlates,
+    turningLayout,
     restoreReading,
     alignPrintedLines,
     rememberReading,

@@ -1,9 +1,9 @@
-import { $$, announce, state, save } from './session.js';
-import { media, requestClip } from './library.js';
+/* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
+import { $$, root, announce, state, save } from './session.js?v=2f4964682cfc';
+import { media, requestClip } from './library.js?v=73b664bedbf0';
 export function connectPlayers({ sounds, paintMarks, showPreferences }) {
   /* The tapes are one continuous edit per side. Word cues follow media.currentTime,
    also during scrubs, pauses and device audio interruptions. */
-
   const transports = [];
   const showClock = (s) =>
     [Math.floor(s / 60), Math.floor(s % 60)].map((v) => ('0' + v).slice(-2)).join(':');
@@ -11,7 +11,7 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
     for (const x of transports) if (x.el !== except) x.interrupt();
   }
   function resetMedia() {
-    for (const x of transports) x.stop(true);
+    for (const x of transports) x.stop(true, true);
     sounds.busy(false);
   }
   function syncAudioBed() {
@@ -21,6 +21,7 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
     const el = box.querySelector('[data-media]'),
       id = el.dataset.media,
       isTape = el.tagName === 'AUDIO';
+    const reprise = id === 'echo';
     const panel = box.closest('.oral'),
       words = panel ? Array.from(panel.querySelectorAll('.phrase')) : [];
     const caption = box.querySelector('.tape-caption'),
@@ -28,8 +29,13 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
       time = box.querySelector('.counter'),
       key = box.querySelector('.switch');
     const face = id.toUpperCase(),
-      info = isTape ? face + ' 面' : box.querySelector('figcaption span').textContent;
-    let raf = 0,
+      info = reprise
+        ? ' A 面末句'
+        : isTape
+          ? face + ' 面'
+          : box.querySelector('figcaption span').textContent;
+    let watchdog = 0,
+      raf = 0,
       chosen = -1,
       loaded = false,
       autoStart = 0;
@@ -37,7 +43,26 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
       spoolId = 0,
       continueAfter = false,
       priming = false;
+    function reportStall() {
+      if (box.classList.contains('media-error')) return;
+      abandon();
+      el.pause();
+      box.classList.add('media-error');
+      reflect();
+      announce(
+        isTape
+          ? '录音带没能转起来。可再试一次，或读下面的逐字稿。'
+          : '放映中断。可再试一次，或接着读下文。',
+      );
+    }
+    function watchLoad() {
+      clearTimeout(watchdog);
+      watchdog = setTimeout(() => {
+        if (waitingAt !== null || (!el.paused && el.readyState < 2)) reportStall();
+      }, 8000);
+    }
     function abandon() {
+      clearTimeout(watchdog);
       clearTimeout(autoStart);
       continueAfter = false;
       waitingAt = null;
@@ -76,6 +101,7 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
         el.preload = 'auto';
         ensure();
         el.load();
+        watchLoad();
         update();
         return;
       }
@@ -105,7 +131,7 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
           waitingAt = null;
           box.removeAttribute('aria-busy');
           box.classList.remove('media-error');
-          if (!loaded || el.getAttribute('src') !== url) {
+          if (el.error || !loaded || el.getAttribute('src') !== url) {
             loaded = true;
             el.preload = 'auto';
             el.muted = !sounds.enabled();
@@ -143,12 +169,19 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
       rail.value = t;
       rail.setAttribute('aria-valuetext', c + ' / ' + showClock(Math.round(max)));
       rail.style.setProperty('--played', r * 100 + '%');
-      if (!isTape) return;
+      if (!isTape) {
+        // The last few frames of the original tape are unexposed. Hold the
+        // developed last image before WebKit drops the video compositing layer.
+        box.classList.toggle('on-last', (el.ended && t > 0.1) || (t > 0 && max - t <= 0.23));
+        return;
+      }
+      if (reprise) return;
       box.style.setProperty('--spin', t * 125 + 'deg');
       box.style.setProperty('--spool', r);
       let match = -1;
       for (let i = 0; i < words.length; i++)
         if (+words[i].dataset.from <= t && t < +words[i].dataset.to + 0.15) match = i;
+      box.classList.toggle('caption-gap', match < 0 && t > +words.at(-1).dataset.to && !el.ended);
       if (match === chosen) return;
       if (chosen >= 0) words[chosen].classList.remove('speaking');
       chosen = match;
@@ -156,7 +189,7 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
       if (row) row.classList.add('speaking');
       caption.querySelector('b').textContent = row ? row.querySelector('span').textContent : '';
       caption.querySelector('span').textContent = row ? row.querySelector('q').textContent : '';
-      if (id === 'b' && match >= 3 && state.finale && !state.aware) {
+      if (id === 'b' && match === words.length - 1 && state.finale && !state.aware) {
         state.aware = true;
         paintMarks();
         save();
@@ -165,14 +198,26 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
     function progress() {
       raf = 0;
       update();
-      if (!el.paused && !document.hidden && isTape) raf = requestAnimationFrame(progress);
+      if (!el.paused && !document.hidden) raf = requestAnimationFrame(progress);
     }
     function reflect() {
       const live = !el.paused;
       box.classList.toggle('running', live);
-      if (id === 'night') box.classList.toggle('on-last', el.ended);
       box.classList.toggle('used', live || el.currentTime > 0.03);
-      const label = live ? '暂停' : el.ended ? '重放' : isTape ? '播放' : '放像';
+      if (isTape && !reprise && live) box.classList.add('caption-on');
+      const label = box.classList.contains('media-error')
+        ? '重试'
+        : live
+          ? '暂停'
+          : el.ended
+            ? '重放'
+            : reprise
+              ? root.dataset.edition === 'caption'
+                ? '回放'
+                : '重听'
+              : isTape
+                ? '播放'
+                : '放像';
       key.querySelector('span').textContent = label;
       for (const k of box.querySelectorAll('[data-media-key=play]'))
         k.setAttribute('aria-label', label + info);
@@ -180,30 +225,35 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
       raf = 0;
       update();
       syncAudioBed();
-      if (live && isTape) raf = requestAnimationFrame(progress);
+      if (live) raf = requestAnimationFrame(progress);
     }
     function play() {
       if (box.closest('[hidden]')) return;
       pauseMedia(el);
       if (isTape && !sounds.enabled()) {
-        sounds.enable(true);
+        sounds.enter();
         showPreferences();
       }
       if (waitingAt !== null) {
         continueAfter = true;
         return;
       }
+      if (box.classList.contains('media-error')) {
+        loaded = false;
+        box.classList.remove('media-error');
+        delete box.dataset.bufferRetry;
+      }
       ensure();
+      watchLoad();
       el.muted = !sounds.enabled();
       if (el.ended) el.currentTime = 0;
       const ans = el.play();
       if (ans)
         ans.catch((err) => {
-          if (err.name !== 'AbortError')
-            announce(isTape ? '录音带暂时无法播放，逐字稿仍在。' : '这段录像暂时无法放映。');
+          if (err.name !== 'AbortError' && waitingAt === null) reportStall();
         });
     }
-    function stop(reset = false) {
+    function stop(reset = false, forget = false) {
       abandon();
       el.pause();
       if (loaded) {
@@ -211,6 +261,13 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
           el.currentTime = 0;
         } catch {}
       }
+      if (forget && box.closest('[data-finale]') && loaded) {
+        loaded = false;
+        el.removeAttribute('src');
+        el.load();
+        box.classList.remove('media-error');
+      }
+      if (forget) box.classList.remove('caption-on', 'caption-gap');
       reflect();
       if (!reset) sounds.play('stop');
     }
@@ -240,7 +297,10 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
     rail.addEventListener('input', () => {
       spool(+rail.value);
     });
+    el.addEventListener('waiting', watchLoad);
+    el.addEventListener('playing', () => clearTimeout(watchdog));
     el.addEventListener('canplay', () => {
+      clearTimeout(watchdog);
       if (!priming || waitingAt === null) return;
       const target = waitingAt,
         resume = continueAfter && !document.hidden;
@@ -263,7 +323,12 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
     el.addEventListener('volumechange', syncAudioBed);
     el.addEventListener('error', () => {
       if (!loaded || !el.error) return;
-      if (!el.src.startsWith('blob:') && !el.src.startsWith('data:') && !box.dataset.bufferRetry) {
+      if (
+        media[id] &&
+        !el.src.startsWith('blob:') &&
+        !el.src.startsWith('data:') &&
+        !box.dataset.bufferRetry
+      ) {
         const target = waitingAt === null ? el.currentTime || 0 : waitingAt;
         const shouldPlay = waitingAt === null || continueAfter;
         box.dataset.bufferRetry = 'yes';
@@ -272,7 +337,7 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
         continueAfter = shouldPlay;
         return;
       }
-      box.classList.add('media-error');
+      reportStall();
     });
     if (!isTape) {
       el.addEventListener('click', () => {
@@ -301,7 +366,7 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
         },
         { rootMargin: isTape ? '12% 0px 10%' : '0px' },
       );
-      observer.observe(isTape ? panel : box);
+      observer.observe(panel || box);
     }
   }
   for (const box of $$('[data-clip]')) makeTransport(box);

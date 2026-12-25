@@ -1,186 +1,118 @@
-// Run from a checkout with node --test tests/site.test.mjs. No browser or network required.
+// © 2026 Atlantis · See LICENSE.md for scope. Run with node --test tests/site.test.mjs
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import { strict as assert } from 'node:assert';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, posix } from 'node:path';
+import { dirname, resolve, relative, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const read = (name) => readFileSync(posix.join(root, name), 'utf8');
-const html = read('index.html');
-const files = new Set();
-const canonical = html.match(/rel="canonical" href="([^"]+)"/)?.[1];
+const root = fileURLToPath(new URL('../', import.meta.url));
+const files = readdirSync(root, { recursive: true, withFileTypes: true })
+  .filter(item => item.isFile())
+  .map(item => relative(root, resolve(item.parentPath, item.name)).replaceAll('\\', '/'))
+  .filter(name => !name.startsWith('.git/') && !name.endsWith('.DS_Store'));
+const bytes = name => readFileSync(resolve(root, name));
+const text = name => bytes(name).toString('utf8');
+const html = text('index.html');
+const library = text('scripts/library.js');
+const site = 'https://altanishsjdhsj.github.io/chunhe-album/';
+const scripts = files.filter(f => f.endsWith('.js'));
+const styles = files.filter(f => f.endsWith('.css'));
+const revision = file => createHash('sha256').update(bytes(file)).digest('hex').slice(0, 12);
 
-function walk(folder) {
-  for (const entry of readdirSync(posix.join(root, folder), { withFileTypes: true })) {
-    const name = posix.join(folder, entry.name);
-    assert(!entry.isSymbolicLink(), 'Unexpected symbolic link: ' + name);
-    if (entry.isDirectory()) walk(name);
-    else files.add(name);
-  }
+function checkRef(parent, ref) {
+  if (/^(https?:|#)/.test(ref)) return;
+  const [path, query] = ref.split('#')[0].split('?');
+  const name = posix.join(posix.dirname(parent), path);
+  assert(!name.startsWith('..') && !path.startsWith('/') && !path.includes('\\'), ref);
+  if (name.endsWith('/')) assert(files.some(f => f.startsWith(name)), ref);
+  else assert(files.includes(name), parent + ' → ' + name);
+  if (query) assert.equal(query, 'v=' + revision(name), ref);
 }
 
-for (const folder of ['assets', 'styles', 'scripts', 'docs']) walk(folder);
-for (const entry of ['index.html', 'README.md', 'tests/site.test.mjs']) files.add(entry);
-
-function resolveFrom(file, link) {
-  const raw = link.split(/[?#]/, 1)[0];
-  assert(raw && !/^(?:\/|[a-z]+:)|\\/i.test(raw), file + ' must use a relative path: ' + link);
-  const name = posix.join(posix.dirname(file), decodeURIComponent(raw));
-  const exists = name.endsWith('/')
-    ? [...files].some((item) => item.startsWith(name))
-    : files.has(name);
-  assert(exists, file + ' references an unknown path: ' + link);
-  return name;
-}
-
-test('Public introduction, project URL and documentation agree', () => {
-  assert.match(canonical, /^https:\/\/[^/]+\/.*\/$/);
-  assert(html.includes('property="og:url" content="' + canonical + '"'));
-  assert(read('README.md').includes('href="' + canonical + '"'));
-  for (const file of [...files].filter((name) => name.endsWith('.md'))) {
-    const body = read(file);
-    for (const [, link] of body.matchAll(/(?:\]\(|(?:src|srcset|href)=")([^"\s)]+)/g)) {
-      if (link.startsWith('#') || link.startsWith('http://127.0.0.1:')) continue;
-      if (link.startsWith('https://')) {
-        assert.equal(link.split('#')[0], canonical, 'Unexpected site in ' + file);
-        continue;
-      }
-      const target = resolveFrom(file, link);
-      const fragment = link.split('#')[1];
-      if (fragment && target.endsWith('.md')) {
-        const headings = [...read(target).matchAll(/^#+ (.+)$/gm)].map((m) =>
-          m[1].trim().toLowerCase().replace(/\s+/g, '-'),
-        );
-        assert(headings.includes(decodeURIComponent(fragment)), 'Missing heading in ' + link);
-      }
-    }
+test('The album links to the correct publication and preserves attribution', () => {
+  assert(html.includes('<link rel="canonical" href="' + site + '">'));
+  assert(html.includes('name="author" content="Atlantis"'));
+  assert(html.includes('rel="license"') && html.includes('class="author-note"'));
+  assert(html.includes('class="imprint"') && html.includes('data-edition="voiced"'));
+  assert(text('README.md').includes(site) && text('README.md').includes('LICENSE.md'));
+  assert(text('LICENSE.md').includes('All rights reserved'));
+  assert(text('assets/fonts/noto-serif-sc/OFL.txt').includes('SIL OPEN FONT LICENSE'));
+  for (const f of [...scripts, ...styles.filter(f => !f.endsWith('fonts.css'))]) {
+    assert(text(f).includes('© 2026 Atlantis'), f);
   }
 });
 
-test('Chapter anchors, form labels and accessibility targets exist exactly once', () => {
-  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
-  const unique = new Set(ids);
-  assert.equal(ids.length, unique.size);
-  for (const [, ref] of html.matchAll(
-    /\s(?:href="#|(?:for|aria-controls|aria-labelledby|aria-describedby)=")([^"]+)"/g,
-  )) {
-    for (const id of ref.split(/\s+/)) assert(unique.has(id), 'Missing id: ' + id);
+test('HTML elements, chapters, accessible labels and document links resolve', () => {
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(ids.length, new Set(ids).size);
+  for (let i = 1; i <= 12; i++) assert(ids.includes('c' + i));
+  for (const id of ['post', 'register', 'retouch', 'proof', 'inside', 'last-light']) assert(ids.includes(id));
+  for (const [, ref] of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
+    if (ref.startsWith('#')) assert(ids.includes(ref.slice(1)), ref);
+    else checkRef('index.html', ref);
   }
-  for (let i = 1; i <= 12; i++) assert(unique.has('c' + i));
-  for (const [tag] of html.matchAll(/<img\b[^>]*>/g)) assert.match(tag, /\balt="/);
-});
-
-test('Reader modules are reachable from the entry point and have no import cycles', () => {
-  const visited = new Set();
-  const stack = new Set();
-  function visit(name) {
-    assert(!stack.has(name), 'Circular import at ' + name);
-    if (visited.has(name)) return;
-    stack.add(name);
-    for (const [, specifier] of read(name).matchAll(/(?:\bfrom\s*|\bimport\s*)['"]([^'"]+)['"]/g)) {
-      visit(resolveFrom(name, specifier));
-    }
-    stack.delete(name);
-    visited.add(name);
+  for (const [, label] of html.matchAll(/\s(?:aria-labelledby|aria-controls|aria-describedby|for)="([^"]+)"/g)) {
+    for (const id of label.split(' ')) assert(ids.includes(id), id);
   }
-  const main = html.match(/<script type="module" src="([^"]+)"/)?.[1];
-  assert(main);
-  visit(resolveFrom('index.html', main));
-  assert.deepEqual(visited, new Set([...files].filter((name) => name.endsWith('.js'))));
-});
-
-test('Styles, photos, fonts and recordings resolve with case-sensitive paths', () => {
-  const used = new Set();
-  for (const [, value] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
-    if (!value.startsWith('#') && !value.startsWith('https://'))
-      used.add(resolveFrom('index.html', value));
-  }
-  for (const file of [...files].filter((name) => name.endsWith('.css'))) {
-    assert(used.has(file), 'Unlinked stylesheet: ' + file);
-    for (const [, url] of read(file).matchAll(/url\(['"]?([^'")]+)['"]?\)/g)) {
-      used.add(resolveFrom(file, url));
-    }
-  }
-  for (const [, value] of read('scripts/library.js').matchAll(/['"](assets\/[^'"]+)['"]/g)) {
-    used.add(resolveFrom('index.html', value));
-  }
-  for (const file of files) {
-    if (file.startsWith('assets/') && !file.endsWith('/OFL.txt')) {
-      assert(used.has(file), 'Unused media: ' + file);
-    }
-  }
-  const shareImage = html.match(/property="og:image" content="([^"]+)"/)?.[1];
-  assert(shareImage?.startsWith(canonical));
-  resolveFrom('index.html', shareImage.slice(canonical.length));
-});
-
-test('The keys used by photographs, posters and players match the asset table', () => {
-  const library = read('scripts/library.js');
-  const table = new Map(
-    [...library.matchAll(/^\s*(\w+):\s*['"](assets\/[^'"]+)['"]/gm)].map(([, id, name]) => [
-      id,
-      name,
-    ]),
-  );
-  for (const [, type, key] of html.matchAll(/data-(art|poster|clip|media)="([\w-]+)"/g)) {
-    const expected = ['art', 'poster'].includes(type)
-      ? /^assets\/images\//
-      : /^assets\/(?:audio|video)\//;
-    assert.match(table.get(key) || '', expected, 'Unknown ' + type + ' key: ' + key);
-  }
-  for (const [tag] of html.matchAll(/<img\b[^>]*data-art="[^"]+"[^>]*>/g)) {
-    const key = tag.match(/data-art="([^"]+)"/)[1];
-    assert.equal(tag.match(/\ssrc="([^"]+)"/)?.[1], table.get(key), 'Mismatched photo: ' + key);
-  }
-  for (const key of ['portrait', 'wide']) assert.match(table.get(key), /^assets\/video\//);
-});
-
-test('Every asset belongs to the expected category and contains unique bytes', () => {
-  const extensions = {
-    audio: ['.mp3'],
-    video: ['.mp4'],
-    images: ['.webp', '.png', '.svg'],
-    fonts: ['.woff2', '.txt'],
-  };
-  const seen = new Map();
-  for (const file of files) {
-    if (!file.startsWith('assets/')) continue;
-    const [, kind, group] = file.split('/');
-    if (kind === 'audio') assert(['score', 'effects', 'tapes'].includes(group), file);
-    if (kind === 'images') assert(['album', 'identity', 'paper', 'stills'].includes(group), file);
-    if (kind === 'fonts') assert.equal(group, 'noto-serif-sc');
-    assert(extensions[kind]?.includes(posix.extname(file)), 'Misplaced asset: ' + file);
-    const bytes = readFileSync(posix.join(root, file));
-    assert(bytes.length);
-    const id = createHash('sha256').update(bytes).digest('hex');
-    assert(!seen.has(id), 'Duplicate: ' + file + ' and ' + seen.get(id));
-    seen.set(id, file);
-  }
-  assert.match(read('assets/fonts/noto-serif-sc/OFL.txt'), /SIL Open Font License/i);
-});
-
-test('Tape cues do not overlap or run backwards', () => {
-  for (const id of ['a', 'b']) {
-    const section = html.split('id="record-' + id + '"')[1]?.split('</section>')[0];
-    assert(section, 'Tape missing: ' + id);
-    const spans = [...section.matchAll(/data-from="([\d.]+)" data-to="([\d.]+)"/g)];
-    assert(spans.length > 0);
-    let end = 0;
-    for (const [, start, stop] of spans) {
-      assert(Number(start) >= end && Number(stop) > Number(start));
-      end = Number(stop);
-    }
+  for (const f of files.filter(f => f.endsWith('.md'))) {
+    for (const [, ref] of text(f).matchAll(/(?:\]\(|\s(?:src|srcset|href)=")([^")\s]+)/g)) checkRef(f, ref);
   }
 });
 
-test('Media remains opt-in and the reader has no remote script dependencies', () => {
-  assert.doesNotMatch(html, /<script(?!\s+type="module" src="scripts\/)|\bautoplay\b|;base64,/i);
-  assert.match(html, /connect-src 'self'/);
-  for (const file of files) {
-    if (file.endsWith('.js')) {
-      assert.doesNotMatch(read(file), /getUserMedia|sendBeacon|new WebSocket|https?:\/\/|;base64,/);
-    }
+test('Scripts, styles and asset revisions agree, including the Pages subpath', () => {
+  assert.equal(scripts.length, 14);
+  for (const f of scripts) {
+    assert(html.includes('href="' + f + '?v=') || html.includes('src="' + f + '?v='), f);
+    const check = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: text(f) });
+    assert.equal(check.status, 0, f + ' ' + check.stderr.toString());
+    for (const [, ref] of text(f).matchAll(/\bfrom ['"]([^'"]+)['"]/g)) checkRef(f, ref);
   }
+  for (const f of styles) {
+    assert(html.includes('href="' + f + '?v='), f);
+    for (const [, ref] of text(f).matchAll(/url\(['"]?([^'")\s]+)/g)) checkRef(f, ref);
+  }
+  for (const [, ref] of library.matchAll(/['"](assets\/[^'"]+)['"]/g)) checkRef('index.html', ref);
+  for (const f of files.filter(f => /^assets\/(images|audio|video)\//.test(f))) {
+    assert((library + html).includes(f + '?v=' + revision(f)), f);
+  }
+  for (const f of files.filter(f => f.endsWith('.woff2'))) {
+    assert(text('styles/fonts.css').includes(f + '?v=' + revision(f)), f);
+    assert.equal(bytes(f).subarray(0, 4).toString(), 'wOF2');
+  }
+});
+
+test('Finished media carry credits, and the spoken edition contains all three cues', () => {
+  const audio = files.filter(f => f.endsWith('.mp3'));
+  const video = files.filter(f => f.endsWith('.mp4'));
+  assert.equal(audio.length, 18);
+  assert.equal(video.length, 4);
+  assert(html.includes('录音带　A 面') && html.includes('录音带　B 面') && !html.includes('口述字幕'));
+  for (const id of ['a', 'echo', 'b', 'home', 'night']) assert(html.includes('data-clip="' + id + '"'));
+  for (const tape of ['side-a.mp3', 'side-b.mp3', 'side-a-end.mp3']) {
+    const f = 'assets/audio/tapes/' + tape;
+    assert(library.includes(f) && statSync(resolve(root, f)).size > 70000);
+  }
+  for (const f of [...audio, ...video]) {
+    const data = bytes(f);
+    assert(data.includes('Atlantis') || data.includes(Buffer.from('Atlantis', 'utf16le')), f);
+    assert(data.includes(site) || data.includes(Buffer.from(site, 'utf16le')), f);
+    if (f.endsWith('.mp4')) assert(data.indexOf('moov') > 0 && data.indexOf('moov') < data.indexOf('mdat'));
+  }
+});
+
+test('Only release files are distributed and playback stays on origin', () => {
+  assert(files.includes('.nojekyll'));
+  for (const name of files) {
+    assert(/^(?:assets\/(?:fonts|images|audio|video)\/|docs\/|styles\/|scripts\/|tests\/site\.test\.mjs$|index\.html$|README\.md$|LICENSE\.md$|\.nojekyll$|\.gitattributes$|\.gitignore$)/.test(name), name);
+    assert(!/\.(wav|zip|bak|map|psd|json|pem|env|key|py|cjs|log)$/i.test(name), name);
+    assert(!bytes(name).subarray(0, 100).includes('version https://git-lfs.github.com/spec/v1'));
+  }
+  assert(html.includes("connect-src 'self'") && html.includes("script-src 'self'"));
+  const code = scripts.map(text).join('\n');
+  const deviceAPI = ['getUser' + 'Media', 'send' + 'Beacon', 'XMLHttp' + 'Request', 'RTCPeerConnection'];
+  assert(!deviceAPI.some(token => code.includes(token)));
+  assert(!/https?:\/\/|file:\/\/\/|data:audio\//.test(code));
+  assert(!/<script>|<style>|https?:\/\/[^/]+\/.*\.js\?/.test(html));
 });

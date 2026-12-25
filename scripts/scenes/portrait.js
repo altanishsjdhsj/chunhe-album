@@ -1,4 +1,5 @@
-import { $, gentle, catalog, movie, restart, reduced } from '../session.js';
+/* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
+import { $, gentle, catalog, movie, restart, reduced } from '../session.js?v=2f4964682cfc';
 // Chapter 8. The original photo, mount and grain stay still. A small transparent
 // layer models the lash margins in the print's coordinates (1096,268)..(1176,292).
 export function watchPortrait({ schedule, getActive }) {
@@ -23,9 +24,7 @@ export function watchPortrait({ schedule, getActive }) {
     // Let the upper lid give just a little, catch once, then press shut.
     const lift = beat(t, 48, 174, 268) + 0.41 * beat(t, 302, 369, 453);
     const press =
-      0.26 * beat(t, 207, 276, 359) +
-      0.86 * beat(t, 383, 552, 801) +
-      0.28 * smooth((t - 526) / 249);
+      0.26 * beat(t, 207, 276, 359) + 0.86 * beat(t, 383, 552, 801) + 0.28 * smooth((t - 526) / 249);
     const tense = Math.min(1, press + lift);
     if (tense < 0.001) return;
     const w = e.b - e.a;

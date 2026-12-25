@@ -1,19 +1,23 @@
-// Keep one shared reading state so the open scenes also see a reset.
+/* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
 const $ = (q) => document.querySelector(q),
   $$ = (q) => Array.from(document.querySelectorAll(q));
 const root = document.documentElement,
   classes = root.classList;
 const movie = $('#movie'),
   catalog = $('#contents'),
-  restart = $('#restart');
+  restart = $('#restart'),
+  endCopy = $('#end-copy');
 const parts = $$('main>section'),
   compare = $('.same');
-const key = 'chunhe.album.paper.v4';
+const key = 'chunhe.album.dual.v1';
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = window.matchMedia('(max-width:760px)');
-const defaults = {
+const newAlbum = (gentle = null) => ({
   high: 0,
   verified: false,
+  named: false,
+  aligned: false,
+  sent: false,
   borrowed: false,
   finale: false,
   aware: false,
@@ -21,32 +25,78 @@ const defaults = {
   knocked: false,
   ash: false,
   view: 'auto',
-  gentle: null,
-};
-const state = { ...defaults };
+  gentle,
+});
+const state = newAlbum();
 function resetState() {
-  const { gentle } = state;
-  Object.assign(state, defaults, { gentle });
+  Object.assign(state, newAlbum(state.gentle));
+}
+// A legacy page number alone must never count as revealing the print.
+function readBookmark() {
+  const item = localStorage.getItem(key);
+  if (item !== null) {
+    try {
+      return JSON.parse(item) || {};
+    } catch {
+      return {};
+    }
+  }
+  let old;
+  try {
+    old = JSON.parse(localStorage.getItem('chunhe.album.paper.v4') || 'null');
+  } catch {
+    return {};
+  }
+  if (!old || typeof old !== 'object') return {};
+  const ended = old.ended === true;
+  const finale = old.finale === true || ended;
+  const borrowed = old.borrowed === true || finale;
+  imported = true;
+  return {
+    high: old.high,
+    view: old.view,
+    gentle: old.gentle,
+    verified: borrowed || old.verified === true,
+    named: borrowed,
+    aligned: borrowed,
+    sent: borrowed,
+    borrowed,
+    finale,
+    aware: ended || old.aware === true,
+    ended,
+    knocked: old.knocked === true,
+    ash: old.ash === true,
+  };
 }
 let noteTimer = 0,
-  saving = true;
+  saving = true,
+  imported = false;
 try {
-  const s = JSON.parse(localStorage.getItem(key) || '{}');
+  const s = readBookmark();
   if (Number.isInteger(s.high) && s.high >= 0 && s.high <= 12) state.high = s.high;
-  for (const k of ['verified', 'borrowed', 'finale', 'aware', 'ended', 'knocked', 'ash', 'gentle'])
-    if (typeof s[k] === 'boolean') state[k] = s[k];
+  if (typeof s.gentle === 'boolean') state.gentle = s.gentle;
   if (['first', 'last', 'auto'].includes(s.view)) state.view = s.view;
+  // Bookmarks do not imply actions. Only restore an unbroken chain.
+  for (const k of [
+    'verified',
+    'named',
+    'aligned',
+    'sent',
+    'borrowed',
+    'finale',
+    'aware',
+    'ended',
+    'ash',
+  ]) {
+    if (s[k] !== true) break;
+    state[k] = true;
+  }
+  state.knocked = state.finale && s.knocked === true;
+  state.high = Math.min(state.high, state.finale ? 12 : state.borrowed ? 11 : state.sent ? 10 : 9);
+  if (imported) save();
 } catch {
   saving = false;
 }
-// Keep finished albums readable. An old B-side bookmark alone must not
-// unlock the original tape before the last photograph.
-if (state.ended) {
-  state.finale = true;
-  state.aware = true;
-}
-if (state.finale) state.borrowed = true;
-else state.aware = false;
 function save() {
   try {
     localStorage.setItem(key, JSON.stringify(state));
@@ -72,6 +122,7 @@ export {
   movie,
   catalog,
   restart,
+  endCopy,
   parts,
   compare,
   reduced,

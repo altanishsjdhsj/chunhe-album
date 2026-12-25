@@ -1,3 +1,4 @@
+/* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
 /* An independent emulsion layer. Nothing moves the actors or distorts a face.
    Ignition travels inwards through a nonuniform sheet. The hottest fibres
    stay incandescent briefly, then fail to opaque carbon. */
