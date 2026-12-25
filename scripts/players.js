@@ -55,14 +55,44 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
           : '放映中断。可再试一次，或接着读下文。',
       );
     }
-    function watchLoad() {
+
+    // An initial connection or a new byte range can take longer than eight
+    // seconds. Reset the inactivity deadline only when the buffer has advanced.
+    let waitingSince = 0,
+      previousRanges = '';
+    function clearWatch() {
       clearTimeout(watchdog);
-      watchdog = setTimeout(() => {
-        if (waitingAt !== null || (!el.paused && el.readyState < 2)) reportStall();
-      }, 8000);
+      watchdog = 0;
+      waitingSince = 0;
+      previousRanges = '';
+      if (waitingAt === null) box.removeAttribute('aria-busy');
     }
-    function abandon() {
+    function watchLoad() {
+      const now = performance.now();
+      if (!waitingSince) waitingSince = now;
       clearTimeout(watchdog);
+      if (waitingAt !== null || el.readyState < 2) box.setAttribute('aria-busy', 'true');
+      watchdog = setTimeout(
+        () => {
+          if (waitingAt !== null || (!el.paused && el.readyState < 2)) reportStall();
+          else clearWatch();
+        },
+        Math.max(1, Math.min(35000, 90000 - (now - waitingSince))),
+      );
+    }
+    el.addEventListener('progress', () => {
+      if (!watchdog || (el.readyState >= 2 && waitingAt === null)) return;
+      const marks = [];
+      for (let i = 0; i < el.buffered.length; i++)
+        marks.push(el.buffered.start(i), el.buffered.end(i));
+      const ranges = marks.join(',');
+      if (ranges && ranges !== previousRanges) {
+        previousRanges = ranges;
+        watchLoad();
+      }
+    });
+    function abandon() {
+      clearWatch();
       clearTimeout(autoStart);
       continueAfter = false;
       waitingAt = null;
@@ -239,7 +269,7 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
         return;
       }
       if (box.classList.contains('media-error')) {
-        loaded = false;
+        if (el.error || el.networkState === 3) loaded = false;
         box.classList.remove('media-error');
         delete box.dataset.bufferRetry;
       }
@@ -298,9 +328,9 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
       spool(+rail.value);
     });
     el.addEventListener('waiting', watchLoad);
-    el.addEventListener('playing', () => clearTimeout(watchdog));
+    el.addEventListener('playing', clearWatch);
     el.addEventListener('canplay', () => {
-      clearTimeout(watchdog);
+      clearWatch();
       if (!priming || waitingAt === null) return;
       const target = waitingAt,
         resume = continueAfter && !document.hidden;
@@ -315,7 +345,10 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
       pauseMedia(el);
       reflect();
     });
-    el.addEventListener('pause', reflect);
+    el.addEventListener('pause', () => {
+      if (waitingAt === null) clearWatch();
+      reflect();
+    });
     el.addEventListener('ended', reflect);
     el.addEventListener('timeupdate', update);
     el.addEventListener('seeked', reflect);

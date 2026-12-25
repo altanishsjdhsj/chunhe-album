@@ -21,7 +21,7 @@ import {
 } from './session.js?v=2f4964682cfc';
 import { assets, registerPhotos } from './library.js?v=73b664bedbf0';
 import { createMixer } from './audio/mixer.js?v=dca6ed94700f';
-import { connectPlayers } from './players.js?v=0fa0f5ee09f4';
+import { connectPlayers } from './players.js?v=c74cda4e5f83';
 import { watchPortrait } from './scenes/portrait.js?v=8911c1d133a7';
 import { createProjector } from './scenes/projector.js?v=805055f8690b';
 import { createEnding } from './scenes/ending.js?v=7bea6c82b632';
