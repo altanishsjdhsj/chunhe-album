@@ -22,6 +22,7 @@ python -m http.server 8000 --bind 127.0.0.1
 | --- | --- |
 | 正文、章节顺序、录音文字与时间点 | [index.html](../index.html) |
 | 阅读流程、点击响应和书签 | [reader.js](../scripts/reader.js)、[session.js](../scripts/session.js) |
+| 慢网下的原图重试与第五章对照 | [index.html](../index.html) 中的 `recovery` 脚本 |
 | 人物圈记、题名、两张周家照片与修片台 | [register.js](../scripts/scenes/register.js)、[retouch.js](../scripts/scenes/retouch.js) |
 | 横竖屏切换与相片定位 | [layout.js](../scripts/layout.js) |
 | 资源路径、重试和媒体缓存 | [library.js](../scripts/library.js) |
@@ -34,6 +35,16 @@ python -m http.server 8000 --bind 127.0.0.1
 | 两段家庭录像与横竖屏放映片 | [assets/video](../assets/video/) |
 | 宋体分片及字体许可 | [assets/fonts/noto-serif-sc](../assets/fonts/noto-serif-sc/) |
 | 仅供仓库展示的横竖版封面和二维码 | [docs/images](./images/) |
+
+## 手机阅读
+
+相簿用图片铺纸，正文用 CSS 着色。页面在首个样式表前声明 `only light`，避免浏览器自动反转墨色后仍保留浅色纸纹。夜景仍由阅读进度触发。
+
+[底层样式表](../styles/album.css)末尾有 9 张轻量预览，取自字标和关键相片。更新这些原图时，也要同步相应的预览和窄屏字标。图片加载成功后换回原件。第五章两张印相分开判断，重试只请求尚未到达的原图。
+
+恢复脚本随正文送达，不依赖外部模块。主程序稍后就绪时会接过刚选的年份。修改这段脚本后，要用标签内的完整文本（含换行）重新计算 SHA-256 的 Base64 值，同步更新页面内容安全策略中的脚本哈希。检查脚本会核对两者。若浏览器完全禁用脚本，仍可阅读正文和预览，互动需要开启 JavaScript。
+
+用移动视口分别测试普通深色偏好和强制网页深色。再延迟两张印相，分别阻断其中一张，确认年份、图层和重试提示相符。重连时应保留原先的选择。
 
 ## 发布前检查
 
@@ -50,7 +61,7 @@ node --test tests/site.test.mjs
 3. 试听配乐，播放录音和录像，拖动进度后暂停。检查字幕和播放位置。
 4. 切换减弱动态，刷新后从书签接着读。用测试浏览器还原相簿，确认偏好仍在。
 
-GitHub Pages 使用 `main` 分支根目录。本项目位于 `/chunhe-album/` 子路径，资源使用相对路径。样式、脚本及素材网址中的版本号取对应文件 SHA-256 的前 12 位。维护时从素材开始更新引用，再更新模块的导入路径及主页的预载链接。修改素材名称时，同时检查 HTML、[样式表](../styles/) 和 [资源表](../scripts/library.js) 中的引用。移动站点时也要更新分享链接、页面元数据与二维码。
+GitHub Pages 使用 `main` 分支根目录。本项目位于 `/chunhe-album/` 子路径，资源使用相对路径。样式、脚本及素材网址中的版本号取对应文件 SHA-256 的前 12 位。维护时从素材开始更新引用，再更新模块的导入路径及主页的入口链接。主页只预载封面照片和纸纹，脚本依赖由 `reader.js` 逐层载入。修改素材名称时，同时检查 HTML、[样式表](../styles/) 和 [资源表](../scripts/library.js) 中的引用。移动站点时也要更新分享链接、页面元数据与二维码。
 
 ## 素材与使用说明
 

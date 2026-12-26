@@ -399,7 +399,13 @@ function albumScore(ctx, bus, volumeChanged, report, backup) {
   function load(name, sequence, attempt = 0) {
     get(name)
       .then((buffer) => {
-        if (sequence !== generation || name !== want || !active || playing?.name === name) return;
+        if (
+          sequence !== generation ||
+          name !== want ||
+          !active ||
+          (playing ? playing.name : undefined) === name
+        )
+          return;
         begin(name, buffer);
       })
       .catch(() => {
@@ -409,7 +415,8 @@ function albumScore(ctx, bus, volumeChanged, report, backup) {
           return;
         }
         want = '';
-        document.documentElement.dataset.score = playing?.name || 'unavailable';
+        document.documentElement.dataset.score =
+          (playing ? playing.name : undefined) || 'unavailable';
         if (!playing) backup();
       });
   }
@@ -438,7 +445,7 @@ function albumScore(ctx, bus, volumeChanged, report, backup) {
     want = name;
     clearTimeout(retry);
     const sequence = ++generation;
-    if (playing?.name !== name) {
+    if ((playing ? playing.name : undefined) !== name) {
       if (!playing) report('loading');
       load(name, sequence);
     } else checkClock();

@@ -211,7 +211,10 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
       let match = -1;
       for (let i = 0; i < words.length; i++)
         if (+words[i].dataset.from <= t && t < +words[i].dataset.to + 0.15) match = i;
-      box.classList.toggle('caption-gap', match < 0 && t > +words.at(-1).dataset.to && !el.ended);
+      box.classList.toggle(
+        'caption-gap',
+        match < 0 && t > +words[words.length - 1].dataset.to && !el.ended,
+      );
       if (match === chosen) return;
       if (chosen >= 0) words[chosen].classList.remove('speaking');
       chosen = match;

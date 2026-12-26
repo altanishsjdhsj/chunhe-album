@@ -233,7 +233,7 @@ export function createRegister({ sounds, schedule, paintMarks, forgetPosition })
     if (!silent) sounds.play('paper');
   }
   function toggleLoupe(force) {
-    const zoom = force ?? !zhou.classList.contains('zoomed');
+    const zoom = force == null ? !zhou.classList.contains('zoomed') : force;
     const btn = zhou.querySelector('[data-action=loupe]');
     zhou.classList.toggle('zoomed', zoom);
     pressed(btn, zoom);

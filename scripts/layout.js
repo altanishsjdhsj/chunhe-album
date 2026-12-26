@@ -147,7 +147,7 @@ export function trackLayout({ schedule, getPhase, comparePosition, layout }) {
           ? fixedPrint
           : section === turnLeaf.node
             ? turnLeaf.pin
-            : pair?.querySelector('.side');
+            : pair && pair.querySelector('.side');
     const u = { w: innerWidth, h, y, section };
     if (block && pin) {
       const range = pinRange(block, pin);

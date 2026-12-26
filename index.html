@@ -3,9 +3,10 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="color-scheme" content="only light">
     <meta name="theme-color" content="#efe2c6">
     <meta name="referrer" content="no-referrer">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self' 'sha256-gNR8Bg8Bm+LHkjuucKiej5nDHSgUwKbeZ0ongDHcN4o='; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
     <title>青石埠的一百二十七张全家福 · 春和照相馆</title>
     <link rel="icon" type="image/svg+xml" href="assets/images/identity/seal.svg?v=a338eb17c4cf">
     <!-- © 2026 Atlantis · See LICENSE.md. Noto Serif SC is distributed under the SIL OFL 1.1. -->
@@ -26,29 +27,16 @@
     <link rel="preload" as="image" href="assets/images/album/zhou-at-the-door.webp?v=db376af02c5d">
     <link rel="preload" as="image" href="assets/images/paper/album-stock.webp?v=7a41713864f9">
     <link rel="stylesheet" href="styles/fonts.css?v=1a12ddd07618">
-    <link rel="stylesheet" href="styles/album.css?v=f1065cdb8deb">
+    <link rel="stylesheet" href="styles/album.css?v=0fb87c2c4350">
     <link rel="stylesheet" href="styles/viewer.css?v=456885ce709a">
     <link rel="stylesheet" href="styles/prints.css?v=4af94f497fb2">
     <link rel="stylesheet" href="styles/recordings.css?v=f2b9b939bbd9">
     <link rel="stylesheet" href="styles/closing.css?v=4050bd585994">
-    <link rel="stylesheet" href="styles/proof.css?v=e0bb7771ba15">
-    <link rel="modulepreload" href="scripts/session.js?v=2f4964682cfc">
-    <link rel="modulepreload" href="scripts/library.js?v=73b664bedbf0">
-    <link rel="modulepreload" href="scripts/audio/score.js?v=f61ee29f9bc8">
-    <link rel="modulepreload" href="scripts/audio/mixer.js?v=dca6ed94700f">
-    <link rel="modulepreload" href="scripts/players.js?v=c74cda4e5f83">
-    <link rel="modulepreload" href="scripts/scenes/portrait.js?v=8911c1d133a7">
-    <link rel="modulepreload" href="scripts/scenes/projector.js?v=805055f8690b">
-    <link rel="modulepreload" href="scripts/scenes/embers.js?v=e6e50fef35a9">
-    <link rel="modulepreload" href="scripts/scenes/ending.js?v=7bea6c82b632">
-    <link rel="modulepreload" href="scripts/scenes/print.js?v=722093fea5df">
-    <link rel="modulepreload" href="scripts/layout.js?v=4f2acd876c02">
-    <link rel="modulepreload" href="scripts/scenes/register.js?v=d8c2aa0b6f66">
-    <link rel="modulepreload" href="scripts/scenes/retouch.js?v=19ef15ade320">
+    <link rel="stylesheet" href="styles/proof.css?v=903a81bdad6a">
   </head>
   <body>
     <div id="paper" aria-hidden="true"></div>
-    <noscript>请在浏览器中开启 JavaScript 以显示相片并使用放映功能。</noscript>
+    <noscript>请开启 JavaScript 以使用相片对照、录音和放映功能。</noscript>
     <a class="skip" href="#post">直接阅读</a>
     <div class="edge" aria-hidden="true"></div>
     <div class="outer-angles" aria-hidden="true">
@@ -59,7 +47,7 @@
     </div>
     <header class="masthead">
       <div class="mast-inner">
-        <a class="wordmark" aria-label="春和照相馆，回到卷首" href="#cover"><span class="seal" aria-hidden="true">春</span><img data-art="brand" src="assets/images/identity/studio.png?v=c471c8283a17" fetchpriority="high" alt="春和照相馆" width="150" height="35"></a>
+        <a class="wordmark" aria-label="春和照相馆，回到卷首" href="#cover"><span class="seal" aria-hidden="true">春</span><img data-art="brand" src="assets/images/identity/studio.png?v=c471c8283a17" srcset="assets/images/identity/studio-mobile.png?v=7b7d7abe169a 450w, assets/images/identity/studio.png?v=c471c8283a17 1490w" sizes="(max-width: 760px) 140px, 1490px" fetchpriority="high" alt="春和照相馆" width="150" height="35"></a>
         <nav class="shortcuts" aria-label="馆藏">
           <a href="#cover" data-turn="0">河街旧影</a>
           <a href="#c3" data-turn="3">春和往事</a>
@@ -67,6 +55,7 @@
           <a href="#c7" data-turn="7">影声拾遗</a>
         </nav>
         <div class="tools">
+          <a class="reload-album" href="index.html">互动未载入 · 重试</a>
           <button type="button" class="bare sound" data-action="sound" aria-label="开启声音" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="soff" d="m16 10 5 5m0-5-5 5"/><path class="son" d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg><span>静音</span></button>
           <button class="catalog-open" type="button" data-action="toc" aria-controls="contents"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h2m4 0h10M4 12h2m4 0h10M4 19h2m4 0h10"/></svg><span>册目</span></button>
         </div>
@@ -80,7 +69,7 @@
         <div class="inner intro">
           <div class="cover-type">
             <div class="kicker"><span>河街旧影　卷一</span><i></i><small>2006 — 2026</small></div>
-            <h1 aria-label="青石埠的一百二十七张全家福"><img data-art="place" src="assets/images/identity/qingshibu.png?v=0646678c4f7d" fetchpriority="high" alt="青石埠的" width="238" height="76"><img data-art="cover" src="assets/images/identity/album-title.png?v=03a1c1980db0" fetchpriority="high" alt="一百二十七张全家福" width="470" height="68"></h1>
+            <h1 aria-label="青石埠的一百二十七张全家福"><img data-art="place" src="assets/images/identity/qingshibu.png?v=0646678c4f7d" srcset="assets/images/identity/qingshibu-mobile.png?v=5c7e9d108de2 600w, assets/images/identity/qingshibu.png?v=0646678c4f7d 1176w" sizes="(max-width: 760px) 41vw, 1176px" fetchpriority="high" alt="青石埠的" width="238" height="76"><img data-art="cover" src="assets/images/identity/album-title.png?v=03a1c1980db0" srcset="assets/images/identity/album-title-mobile.png?v=f2bdb0b37b06 1128w, assets/images/identity/album-title.png?v=03a1c1980db0 2574w" sizes="(max-width: 760px) 84vw, 2574px" fetchpriority="high" alt="一百二十七张全家福" width="470" height="68"></h1>
             <span class="collect">馆藏</span>
             <div class="author">林禾　整理<span></span>春和照相馆　藏</div>
             <p>河街最后一户人家搬走以前，爷爷挨家挨户地照了相。二十年后，镇上来借底片，想把这条街印成一本相簿。</p>
@@ -358,7 +347,7 @@
                   <i class="corner se"></i>
                   <i class="corner sw"></i>
                 </div>
-                <figcaption><span>林家　同底<span class="zi offset" data-zi="重">重</span>印</span><time><span id="printYear">2006.09</span></time></figcaption>
+                <figcaption><span>林家　同底<span class="zi offset" data-zi="重">重</span>印</span><button type="button" class="retry-prints" hidden>预览图 · 重试原图</button><time><span id="printYear">2006.09</span></time></figcaption>
                 <div class="compare-actions" role="group" aria-label="切换两次印相">
                   <button data-print="first" aria-pressed="false">2006　初印</button>
                   <button data-print="last" aria-pressed="false">2025　重洗</button>
@@ -1366,6 +1355,138 @@
         </div>
       </div>
     </dialog>
-    <script type="module" src="scripts/reader.js?v=8a3c5bb937ed"></script>
+    <script id="recovery">
+/* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
+// An independent, classic script. Keep the comparison usable during a slow module load.
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var pair = document.querySelector('.same');
+  var scans = pair.querySelectorAll('.two-prints img');
+  var note = pair.querySelector('figcaption > span');
+  var retry = pair.querySelector('.retry-prints');
+  var year = document.getElementById('printYear');
+  var reload = document.querySelector('.reload-album');
+  var timer = 0,
+    tries = 0,
+    inView = false;
+  function ready() {
+    return root.classList.contains('reader-ready');
+  }
+  function late() {
+    if (!ready()) root.classList.add('reader-late');
+  }
+  if (!ready()) {
+    window.setTimeout(late, 9000);
+    document.addEventListener(
+      'error',
+      function (event) {
+        if (event.target && event.target.id === 'reader') late();
+      },
+      true
+    );
+    reload.addEventListener('click', function (event) {
+      event.preventDefault();
+      location.reload();
+    });
+  }
+  function loaded(img) {
+    return img.complete && img.naturalWidth > 0;
+  }
+  function showRetry(show, working) {
+    note.hidden = show;
+    retry.hidden = !show;
+    retry.disabled = working;
+    retry.textContent = working ? '正重新取图…' : '预览图 · 重试原图';
+  }
+  function checkPair() {
+    var clear = loaded(scans[0]) && loaded(scans[1]);
+    if (clear || !inView) {
+      clearTimeout(timer);
+      timer = 0;
+      if (clear) showRetry(false, false);
+      return;
+    }
+    if (scans[0].classList.contains('scan-missing') || scans[1].classList.contains('scan-missing')) {
+      clearTimeout(timer);
+      timer = 0;
+      showRetry(true, false);
+    } else if (!timer) {
+      timer = window.setTimeout(function () {
+        timer = 0;
+        if (!loaded(scans[0]) || !loaded(scans[1])) showRetry(true, false);
+      }, 6500);
+    }
+  }
+  function observe(img) {
+    function update() {
+      var good = loaded(img);
+      img.classList.toggle('scan-ready', good);
+      img.classList.toggle('scan-missing', img.complete && !good);
+      if (img === scans[0] || img === scans[1]) checkPair();
+    }
+    img.addEventListener('load', update);
+    img.addEventListener('error', update);
+    if (img.complete) update();
+  }
+  var photos = document.querySelectorAll('img[data-art]');
+  for (var i = 0; i < photos.length; i++) observe(photos[i]);
+  function onScreen(visible) {
+    if (inView === visible) return;
+    inView = visible;
+    if (visible) {
+      for (var n = 0; n < scans.length; n++) {
+        if (!scans[n].complete) scans[n].setAttribute('loading', 'eager');
+      }
+    }
+    checkPair();
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(
+      function (records) {
+        onScreen(records[records.length - 1].isIntersecting);
+      },
+      { rootMargin: '180px 0px' }
+    ).observe(pair);
+  } else {
+    var nearPair = function () {
+      var box = pair.getBoundingClientRect();
+      onScreen(box.top < innerHeight + 180 && box.bottom > -180);
+    };
+    window.addEventListener('scroll', nearPair, { passive: true });
+    window.addEventListener('resize', nearPair);
+    nearPair();
+  }
+  retry.addEventListener('click', function () {
+    clearTimeout(timer);
+    timer = 0;
+    tries++;
+    showRetry(true, true);
+    for (var n = 0; n < scans.length; n++) {
+      var img = scans[n];
+      if (loaded(img)) continue;
+      img.classList.remove('scan-missing');
+      img.src = img.getAttribute('src').split('&retry=')[0] + '&retry=' + tries;
+    }
+    checkPair();
+  });
+  // A choice made before the rest of the album is ready carries over on startup.
+  var choices = pair.querySelectorAll('button[data-print]');
+  function compare(event) {
+    if (ready()) return;
+    var selection = event.currentTarget.getAttribute('data-print');
+    var later = selection === 'last';
+    pair.setAttribute('data-pending-print', selection);
+    pair.style.setProperty('--reprint', later ? '1' : '0');
+    pair.classList.toggle('later', later);
+    year.textContent = later ? '2025.09' : '2006.09';
+    for (var n = 0; n < choices.length; n++) {
+      choices[n].setAttribute('aria-pressed', String(choices[n] === event.currentTarget));
+    }
+  }
+  for (var j = 0; j < choices.length; j++) choices[j].addEventListener('click', compare);
+})();
+</script>
+    <script id="reader" type="module" src="scripts/reader.js?v=a4d6b01721f0"></script>
   </body>
 </html>

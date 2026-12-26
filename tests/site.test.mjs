@@ -63,15 +63,35 @@ test('HTML elements, chapters, accessible labels and document links resolve', ()
 
 test('Scripts, styles and asset revisions agree, including the Pages subpath', () => {
   assert.equal(scripts.length, 14);
+  assert(!html.includes('rel="modulepreload"'));
+  const reached = new Set();
+  function visit(file) {
+    if (reached.has(file)) return;
+    reached.add(file);
+    for (const [, ref] of text(file).matchAll(/\bfrom ['"]([^'"]+)['"]/g)) {
+      checkRef(file, ref);
+      visit(posix.join(posix.dirname(file), ref.split('?')[0]));
+    }
+  }
+  assert(html.includes('src="scripts/reader.js?v=' + revision('scripts/reader.js') + '"'));
+  visit('scripts/reader.js');
+  assert.deepEqual([...reached].sort(), [...scripts].sort());
   for (const f of scripts) {
-    assert(html.includes('href="' + f + '?v=') || html.includes('src="' + f + '?v='), f);
+    assert(!/\?\.|\?\?|\bwords\.at\(/.test(text(f)), f + ' needs a fallback for older readers');
     const check = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: text(f) });
     assert.equal(check.status, 0, f + ' ' + check.stderr.toString());
-    for (const [, ref] of text(f).matchAll(/\bfrom ['"]([^'"]+)['"]/g)) checkRef(f, ref);
   }
   for (const f of styles) {
     assert(html.includes('href="' + f + '?v='), f);
-    for (const [, ref] of text(f).matchAll(/url\(['"]?([^'")\s]+)/g)) checkRef(f, ref);
+    for (const [, ref] of text(f).matchAll(/url\(['"]?([^'")\s]+)/g)) {
+      if (/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(ref)) {
+        assert.equal(f, 'styles/album.css');
+        const data = Buffer.from(ref.split(',')[1], 'base64');
+        const signature = ref.startsWith('data:image/png') ? '89504e470d0a1a0a' : 'ffd8ff';
+        assert(data.subarray(0, 8).toString('hex').startsWith(signature));
+        assert(data.length < 16000);
+      } else checkRef(f, ref);
+    }
   }
   for (const [, ref] of library.matchAll(/['"](assets\/[^'"]+)['"]/g)) checkRef('index.html', ref);
   for (const f of files.filter(f => /^assets\/(images|audio|video)\//.test(f))) {
@@ -80,6 +100,36 @@ test('Scripts, styles and asset revisions agree, including the Pages subpath', (
   for (const f of files.filter(f => f.endsWith('.woff2'))) {
     assert(text('styles/fonts.css').includes(f + '?v=' + revision(f)), f);
     assert.equal(bytes(f).subarray(0, 4).toString(), 'wOF2');
+  }
+});
+
+test('Forced dark mode and missing originals have independent fallbacks', () => {
+  const palette = html.indexOf('<meta name="color-scheme" content="only light">');
+  assert(palette > -1 && palette < html.indexOf('rel="stylesheet"'));
+  assert(text('styles/proof.css').includes('color-scheme: only light;'));
+  const css = text('styles/album.css');
+  const ids = [...css.matchAll(/img\[data-art='([^']+)'\]:not\(\.scan-ready\) \{\s+--underprint: url\('data:image\//g)].map(m => m[1]);
+  assert.deepEqual(ids.sort(), ['1','2','3','8','17','33','brand','place','cover'].sort());
+  assert(html.includes("img-src 'self' data:;") && !html.includes('unsafe-inline'));
+  const bootstrap = html.match(/<script id="recovery">([\s\S]*?)<\/script>/)[1];
+  const digest = createHash('sha256').update(bootstrap).digest('base64');
+  assert(html.includes("script-src 'self' 'sha256-" + digest + "';"));
+  assert.equal([...html.matchAll(/<script\b/g)].length, 2);
+  assert(html.indexOf('id="recovery"') < html.indexOf('id="reader"'));
+  assert(bootstrap.includes('© 2026 Atlantis'));
+  assert(!/\b(import|export|fetch|eval)\s*[( ]|=>|\?\.|https?:\/\/|XMLHttpRequest|sendBeacon/.test(bootstrap));
+  assert.equal(spawnSync(process.execPath, ['--check'], {input:bootstrap}).status, 0);
+  assert(html.includes('class="reload-album"') && html.includes('class="retry-prints"'));
+  assert(text('scripts/reader.js').includes("classes.add('reader-ready')"));
+  const responsive = [...html.matchAll(/srcset="([^"]+)" sizes="\(max-width: 760px\)/g)];
+  assert.equal(responsive.length, 3);
+  for (const [, set] of responsive) {
+    const sources = set.split(', ').map(item => item.split(' ')[0]);
+    assert.equal(sources.length, 2);
+    for (const image of sources) checkRef('index.html', image);
+    const [small, large] = sources.map(s => s.split('?')[0]);
+    assert.equal(small.replace('-mobile.png', '.png'), large);
+    assert(bytes(small).length < bytes(large).length);
   }
 });
 

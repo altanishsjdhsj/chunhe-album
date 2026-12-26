@@ -137,7 +137,7 @@ export function createProjector({ sounds, pauseMedia, jump, getActive }) {
     takeVideo.muted = !sounds.enabled();
     const rejected = (e) => {
       if (screeningId !== id || held || !playing || !projected) return;
-      if (e?.name === 'NotAllowedError' || e?.name === 'AbortError') interruptFilm();
+      if (e && (e.name === 'NotAllowedError' || e.name === 'AbortError')) interruptFilm();
       else {
         flatCut(Math.max(0, takeVideo.currentTime * 1000));
         scheduleFilm();

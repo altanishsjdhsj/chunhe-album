@@ -1,7 +1,7 @@
 /* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
 import { root, announce } from '../session.js?v=2f4964682cfc';
 import { media } from '../library.js?v=73b664bedbf0';
-import { appleMobile, nativeAlbumScore, albumScore } from './score.js?v=f61ee29f9bc8';
+import { appleMobile, nativeAlbumScore, albumScore } from './score.js?v=c89bf017424e';
 /* Playback of the recorded mechanism, dialogue, audiovisual reels and score. */
 export function createMixer({ showPreferences }) {
   const samples = {},
@@ -23,9 +23,10 @@ export function createMixer({ showPreferences }) {
   function preferStream() {
     if (appleMobile || matchMedia('(pointer: coarse)').matches) return true;
     const network = navigator.connection;
-    if (network?.saveData || ['slow-2g', '2g', '3g'].includes(network?.effectiveType)) return true;
-    const nav = performance.getEntriesByType?.('navigation')?.[0];
-    return (nav?.responseEnd || 0) > 1000 || (nav?.domInteractive || 0) > 1800;
+    if (network && (network.saveData || ['slow-2g', '2g', '3g'].includes(network.effectiveType)))
+      return true;
+    const nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+    return ((nav && nav.responseEnd) || 0) > 1000 || ((nav && nav.domInteractive) || 0) > 1800;
   }
   function mediaSession(want) {
     if (!appleMobile) return;
@@ -48,7 +49,7 @@ export function createMixer({ showPreferences }) {
     root.dataset.soundState = next;
     if (next === 'playing' || next === 'effects' || next === 'held') queueMicrotask(warmEffects);
     clearTimeout(watch);
-    if (next === 'loading' && !music?.native) watch = setTimeout(nativeBackup, 22000);
+    if (next === 'loading' && !(music && music.native)) watch = setTimeout(nativeBackup, 22000);
     if (next === 'retry')
       announce(
         reason === 'NotAllowedError' ? '请轻点「重试」开始播放。' : '配乐没有播放，请轻点「重试」。',
@@ -57,7 +58,7 @@ export function createMixer({ showPreferences }) {
   }
   function nativeBackup() {
     clearTimeout(watch);
-    if (!on || !levelMusic || music?.native || document.hidden) return;
+    if (!on || !levelMusic || (music && music.native) || document.hidden) return;
     if (music) music.reset();
     try {
       music = nativeAlbumScore(report);
@@ -218,12 +219,13 @@ export function createMixer({ showPreferences }) {
   }
   function coda(seconds) {
     if (seconds == null || !on || document.hidden || busy || where !== 'mute') {
-      music?.cue?.(null);
+      if (music && music.cue) music.cue(null);
       fire(null);
       return;
     }
     if (
-      music?.native &&
+      music &&
+      music.native &&
       (music.inCue() || !ctx || ctx.state !== 'running' || (seconds >= 9.65 && !samples.ash))
     ) {
       fire(null);
@@ -238,7 +240,7 @@ export function createMixer({ showPreferences }) {
   }
   function play(name) {
     if (!on || !ctx || document.hidden || (busy && !['wind', 'stop', 'tap'].includes(name))) return;
-    if (music?.inCue?.() && ['rap', 'latch', 'leaf'].includes(name)) return;
+    if (music && music.inCue && music.inCue() && ['rap', 'latch', 'leaf'].includes(name)) return;
     switch (name) {
       case 'paper':
         shot('release', 0.33, 0.82);
@@ -337,7 +339,7 @@ export function createMixer({ showPreferences }) {
   function again() {
     if (!on || !music) return enable(true);
     mediaSession(true);
-    music.retry?.();
+    if (music.retry) music.retry();
     resume();
     volume();
     return true;
@@ -346,7 +348,7 @@ export function createMixer({ showPreferences }) {
     if (n === where) return;
     where = n;
     volume();
-    if (n === 'mute' && on && !ctx) music?.prepareCue?.();
+    if (n === 'mute' && on && !ctx && music && music.prepareCue) music.prepareCue();
   }
   function musicLevel(value) {
     if (!Number.isFinite(value)) return;
@@ -396,7 +398,7 @@ export function createMixer({ showPreferences }) {
     musicLevel,
     musicAmount: () => levelMusic,
     status: () => phase,
-    deviceVolume: () => (music ? !!music.fixed?.() : appleMobile),
+    deviceVolume: () => (music ? !!(music.fixed && music.fixed()) : appleMobile),
     restartMusic() {
       if (music) music.reset();
       where = 0;

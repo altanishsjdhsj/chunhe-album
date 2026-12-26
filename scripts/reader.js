@@ -20,15 +20,15 @@ import {
   resetState,
 } from './session.js?v=2f4964682cfc';
 import { assets, registerPhotos } from './library.js?v=73b664bedbf0';
-import { createMixer } from './audio/mixer.js?v=dca6ed94700f';
-import { connectPlayers } from './players.js?v=c74cda4e5f83';
+import { createMixer } from './audio/mixer.js?v=826332bc1261';
+import { connectPlayers } from './players.js?v=2fd2497bc14f';
 import { watchPortrait } from './scenes/portrait.js?v=8911c1d133a7';
-import { createProjector } from './scenes/projector.js?v=805055f8690b';
+import { createProjector } from './scenes/projector.js?v=617c7a5c1de5';
 import { createEnding } from './scenes/ending.js?v=7bea6c82b632';
 import { createPrint } from './scenes/print.js?v=722093fea5df';
-import { createRegister } from './scenes/register.js?v=d8c2aa0b6f66';
+import { createRegister } from './scenes/register.js?v=b3b2b2190f88';
 import { createRepair } from './scenes/retouch.js?v=19ef15ade320';
-import { trackLayout } from './layout.js?v=4f2acd876c02';
+import { trackLayout } from './layout.js?v=0bbbd72db512';
 
 registerPhotos();
 let scheduling = 0,
@@ -623,4 +623,9 @@ rightsNote.addEventListener('toggle', () => {
 catalog.addEventListener('close', () => {
   rightsNote.open = false;
 });
+const pendingView = compare.getAttribute('data-pending-print');
+if (['first', 'last', 'auto'].includes(pendingView)) state.view = pendingView;
+compare.removeAttribute('data-pending-print');
 startAlbum();
+classes.add('reader-ready');
+classes.remove('reader-late');
