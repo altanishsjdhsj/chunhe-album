@@ -1,5 +1,5 @@
 /* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
-import { parts, narrow, state, $, movie, root } from './session.js?v=2f4964682cfc';
+import { parts, narrow, state, $, movie, root } from './session.js?v=e23dab39df8d';
 export function trackLayout({ schedule, getPhase, comparePosition, layout }) {
   const { proofScene, innerScene, turnLeaf, proofStick, fixedPrint, limit } = layout;
   /* Remember a location within the open print. Pixel scroll offsets refer to the

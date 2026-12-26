@@ -1,6 +1,6 @@
 /* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
-import { $, $$, state, pressed, save } from '../session.js?v=2f4964682cfc';
-import { assets } from '../library.js?v=73b664bedbf0';
+import { $, $$, state, pressed, save } from '../session.js?v=e23dab39df8d';
+import { assets } from '../library.js?v=87ea9d91c8d4';
 export function createRegister({ sounds, schedule, paintMarks, forgetPosition }) {
   // Both negatives measure 1536 x 1024. These are positions *on the negative*,
   // independent of the mount, its border, the label, or the viewport.

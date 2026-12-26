@@ -8,8 +8,8 @@ import {
   restart,
   gentle,
   save,
-} from '../session.js?v=2f4964682cfc';
-import { assets } from '../library.js?v=73b664bedbf0';
+} from '../session.js?v=e23dab39df8d';
+import { assets } from '../library.js?v=87ea9d91c8d4';
 export function createPrint({
   sounds,
   jump,
@@ -299,12 +299,18 @@ export function createPrint({
       const prev = leaf.step;
       leaf.step = index;
       leaf.node.dataset.angle = leaf.beats[index].dataset.angle;
+      for (const [j, beat] of leaf.beats.entries()) beat.setAttribute('aria-hidden', String(j !== index));
       if (prev >= 0 && index > prev && leaf === turnLeaf && index === 1) sounds.play('paper');
     }
     // Stills may dissolve together. Two lines of type must never share a baseline,
     // even when the reader parks on the exact boundary or reverses direction.
     for (const [j, beat] of leaf.beats.entries()) {
       beat.classList.toggle('heard', j === index);
+    }
+    if(leaf === threshold) {
+      // The last mount leaves the screen before switching to the reader's point of view.
+      const entry=gentle()?1:easing((pos+.25)/2.55);
+      leaf.frame.style.setProperty('--enter-print', entry.toFixed(4));
     }
     const lookingDown = blend(pos - 1.9),
       transition = blend(pos - 3);
@@ -398,7 +404,7 @@ export function createPrint({
   knuckle.addEventListener('click', () => {
     if (turnLeaf.step !== 0 || !state.finale) return;
     leaveTrace();
-    sounds.play('knock');
+    sounds.play('press');
     knuckle.querySelector('span').textContent = '笃，笃。';
     if (gentle()) return;
     knuckle.classList.remove('knocking');
@@ -419,6 +425,7 @@ export function createPrint({
       leaf.step = -1;
       leaf.position = 0;
       leaf.node.removeAttribute('data-angle');
+      leaf.frame.style.removeProperty('--enter-print');
       for (const shot of leaf.shots) {
         shot.classList.remove('live');
         shot.style.removeProperty('--visible');

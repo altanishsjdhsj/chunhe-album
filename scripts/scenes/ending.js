@@ -10,7 +10,7 @@ import {
   movie,
   restart,
   endCopy,
-} from '../session.js?v=2f4964682cfc';
+} from '../session.js?v=e23dab39df8d';
 import { lightEdges } from './embers.js?v=e6e50fef35a9';
 export function createEnding({
   sounds,
@@ -103,7 +103,8 @@ export function createEnding({
     codaRunning = false;
     cancelAnimationFrame(codaFrame);
     codaFrame = 0;
-    sounds.coda(null);
+    // Stop the page, latch and knock as well as the looped fire bed.
+    sounds.stop();
   }
   function resetCoda() {
     haltCoda();

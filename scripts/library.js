@@ -87,7 +87,18 @@ export function registerPhotos() {
   for (const el of document.querySelectorAll('[data-art]')) {
     if (el.getAttribute('src') !== assets[el.dataset.art]) el.src = assets[el.dataset.art];
   }
+  // The first reel is many pages below the cover. Keep its poster out of the critical path.
+  const warm = 'IntersectionObserver' in window ? new IntersectionObserver((items,observer)=>{
+    for(const item of items){
+      if(!item.isIntersecting)continue;
+      const el=item.target;
+      el.poster=assets[el.dataset.poster];
+      observer.unobserve(el);
+    }
+  }, {rootMargin:'800px 0px'}) : null;
   for (const el of document.querySelectorAll('video[data-poster]')) {
-    if (!el.closest('[data-finale]')) el.poster = assets[el.dataset.poster];
+    if (el.closest('[data-finale]')) continue;
+    if(warm)warm.observe(el);
+    else el.poster=assets[el.dataset.poster];
   }
 }

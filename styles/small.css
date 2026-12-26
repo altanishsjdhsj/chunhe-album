@@ -1,0 +1,84 @@
+/* © 2026 Atlantis · Details shared by the small and large layouts */
+@media screen {
+  .cover-type .title-plate {position:relative;display:flow-root}
+  .cover-type .title-plate .collect {top:calc(50% - 1.64em);transform:translateY(-46%) rotate(5deg)}
+  .cover-type .title-plate {margin:clamp(17px,1.5vw,26px) 0 clamp(17px,1.65vw,27px)}
+  .cover-type .title-plate h1 {margin:0}
+  .title-plate {container-type:inline-size;}
+  .title-plate .collect {font-size:clamp(12px,4.55cqw,21px)}
+  .cover-type .title-plate .collect {top:0;right:5.75%;transform:rotate(5deg)}
+  .ended .cover-type .title-plate .collect {transform:rotate(10deg) translateX(-.17em)}
+  #contents .menu-list .post-jump {grid-column:1/-1}
+  #contents .menu-list a {position:relative}
+  #contents .menu-list [aria-current] {background:linear-gradient(90deg,#a16a291c,transparent)}
+  #contents .menu-list a:focus-visible{outline-offset:0}
+  .folio-tab {writing-mode:vertical-rl;white-space:nowrap;width:1.5em;height:auto;}
+  .folio-tab:before,.folio-tab:after {flex:none}
+  #contents .menu-list a small {font-variant-numeric:tabular-nums}
+  .chapter .pair-strip .twin-key {white-space:nowrap}
+  .chapter .person-note {min-height:2em}
+  .chapter .print .guide-tick {pointer-events:none}
+  .chapter .prose .speaker-id{font-weight:400}
+  .large-reading .prose p {text-wrap:pretty;}
+  .large-reading .chapter .prose:not(.passages) :where(p,blockquote){letter-spacing:.024em}
+}
+@media screen and (max-width:760px) {
+  .cover-type .title-plate {margin:clamp(14px,4.1vw,24px) 0 clamp(8px,2.3vw,14px)}
+  .cover-type .title-plate .collect{font-size:clamp(12px,4.51cqw,21px);right:8%}
+  #contents .popup-top {font-size:clamp(17px,4.95vw,23px)}
+  #contents .menu-list {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4%;
+    margin-block:7px 17px;
+  }
+  #contents .menu-list .post-jump {grid-column:1/-1}
+  #contents .menu-list a:not(.post-jump) small {display:none}
+  #contents .menu-list a:not(.post-jump) i {
+    margin:0 .2em 0 0;min-width:1.4em;order:-1;
+    font:normal .8em/1.2 Georgia,serif;letter-spacing:.02em;
+  }
+  #contents .menu-list a {min-height:44px;padding:5px 1px;gap:.25em;white-space:normal}
+  #contents .menu-list a span {font-size:clamp(14px,3.92vw,18px);letter-spacing:.016em}
+  #contents .menu-list a.post-jump small {display:inline;min-width:auto;margin-right:.32em}
+  #contents .menu-list a[aria-current]:before{left:-.31em}
+  #contents .menu-list a.post-jump i{margin-left:auto}
+  #contents .preferences button {font-size:clamp(14px,3.99vw,17px)}
+  #contents .preferences .type-choice:before {font-size:14px}
+  #contents .fine {line-height:1.68}
+}
+@media screen and (max-width:349px) {
+  #contents.popup {padding-inline:20px}
+  #contents .menu-list a span {font-size:14px;letter-spacing:0;}
+  #contents .menu-list a:not(.post-jump) i {font-size:12px}
+  #contents .menu-list {column-gap:3%}
+  #contents .menu-list a {gap:2px}
+}
+@media screen and (max-height:525px) {
+  .mast-inner .catalog-open {min-height:38px;padding-block:3px}
+  .mast-inner a,.mast-inner .tools button {min-height:38px}
+  .mast-inner .tools button {padding-block:5px}
+  .masthead .mast-inner {padding-top:8px}
+  .mast-inner .catalog-open {border-color:transparent}
+  .has-scrolled .back-top{display:none}
+  #contents .menu-list a {min-height:44px}
+  #contents .menu-list {margin-bottom:12px}
+  #contents .popup-top{padding-bottom:8px}
+}
+/* In a shallow viewport the album sits beside the manuscript. Keep the
+   taps wide even when the captions have to take another line. */
+@media screen {
+  .mast-inner .tools .sound {min-width:44px;justify-content:center}
+  .chapter .paired .reel .deck-keys button,.chapter .paired .pencil-tools button,
+  .scan-controls .scan-choice button,.scan-controls .scan-go,
+  footer.base .bare {min-width:44px;min-height:44px}
+  .reel .playline .time-slider {height:44px}
+  .chapter .same .compare-actions button:nth-child(-n+2) {white-space:normal}
+  .chapter .paired .same {container-type:inline-size}
+}
+@container (max-width:300px) {
+  .chapter .same .compare-actions {grid-template-columns:1fr 1fr;gap:4px;font-size:15px}
+}
+@media screen and (max-height:525px) {
+  .mast-inner .tools button {min-height:42px}
+  .chapter .paired .same .compare-actions {font-size:14px}
+  .chapter .paired .reel {min-width:min(100%,218px)}
+}

@@ -18,17 +18,20 @@ import {
   pressed,
   gentle,
   resetState,
-} from './session.js?v=2f4964682cfc';
-import { assets, registerPhotos } from './library.js?v=73b664bedbf0';
-import { createMixer } from './audio/mixer.js?v=826332bc1261';
-import { connectPlayers } from './players.js?v=2fd2497bc14f';
-import { watchPortrait } from './scenes/portrait.js?v=8911c1d133a7';
-import { createProjector } from './scenes/projector.js?v=617c7a5c1de5';
-import { createEnding } from './scenes/ending.js?v=7bea6c82b632';
-import { createPrint } from './scenes/print.js?v=722093fea5df';
-import { createRegister } from './scenes/register.js?v=b3b2b2190f88';
-import { createRepair } from './scenes/retouch.js?v=19ef15ade320';
-import { trackLayout } from './layout.js?v=0bbbd72db512';
+} from './session.js?v=e23dab39df8d';
+import { assets, registerPhotos } from './library.js?v=87ea9d91c8d4';
+import { createMixer } from './audio/mixer.js?v=31dbf8be0ff3';
+import { connectPlayers } from './players.js?v=62e46284614a';
+import { watchPortrait } from './scenes/portrait.js?v=d6975b4c1f71';
+import { createProjector } from './scenes/projector.js?v=cd92ad53be09';
+import { createEnding } from './scenes/ending.js?v=bcd48caa0673';
+import { createPrint } from './scenes/print.js?v=12eaf04bb858';
+import { createRegister } from './scenes/register.js?v=e8ad40ffb6cf';
+import { createRepair } from './scenes/retouch.js?v=27dd722b82df';
+import { trackLayout } from './layout.js?v=d82d5d85e223';
+
+import { bindReading } from './scenes/reading.js?v=77b9710b25bb';
+import { bindAlbumTools } from './scenes/album-tools.js?v=74f2949c23fe';
 
 registerPhotos();
 let scheduling = 0,
@@ -125,6 +128,7 @@ function paintMarks() {
       : '右一　妈妈';
   $('.cameo').hidden = !state.named;
   renderPrintDesk();
+  tools.refresh();
   showRepair();
   showTraces();
   invalidatePlates();
@@ -156,6 +160,7 @@ function paintMarks() {
               : $(dest + (dest === '#c1' ? ' .first h2' : ' h2')).textContent);
   }
   for (const b of $$('[data-print]')) pressed(b, b.dataset.print === state.view);
+  reading.mark();
 }
 function setPage(n) {
   const pages = $$('[data-turn]');
@@ -170,6 +175,7 @@ function setPage(n) {
   classes.toggle('closed-in', n >= 8 && n <= 11);
   if (active !== -1 && n === 11 && n > active) sounds.play('fan');
   active = n;
+  root.dataset.chapter=String(n);
 }
 function showTone(t) {
   if (currentTone === t) return;
@@ -189,6 +195,13 @@ function flipPhoto(btn, force) {
   node.querySelector('img').setAttribute('aria-hidden', String(target));
   const face = node.querySelector('.print-front,.cropped');
   if (face) face.inert = target;
+  const draft = node.querySelector('.person-note');
+  if(draft){
+    if(target)draft.textContent='相纸背面';
+    else if(!state.verified)draft.textContent=emptyHint;
+    else draft.textContent=state.finale?'右一　未留姓名':state.named?'右一　许秀云　　圈记未擦':'右一　妈妈　　圈好了。';
+    draft.classList.toggle('on-back',target);
+  }
   if (force == null) sounds.play('paper');
 }
 const compareLine = $('[data-line="53"]');
@@ -216,7 +229,8 @@ function showCompare() {
       ? +(progress >= 0.5)
       : progress * progress * (3 - 2 * progress)
     : +(state.view === 'last');
-  const last = mix >= 0.5;
+  const switched = compare.classList.contains('later');
+  const last = mix >= (auto ? (switched ? 0.44 : 0.56) : 0.5);
   compare.classList.toggle('manual', !auto);
   if (printBlend !== mix) {
     printBlend = mix;
@@ -225,7 +239,7 @@ function showCompare() {
   if (compare.classList.contains('later') !== last) {
     compare.classList.toggle('later', last);
     $('#printYear').textContent = last ? '2025.09' : '2006.09';
-    if (active === 5) sounds.play('paper');
+    if (active === 5 && !auto) sounds.play('paper');
   }
 }
 const clue = $('#record-b .phrase:last-child'),
@@ -246,10 +260,7 @@ let playedAnswer = false;
 function storySound(h) {
   if (active !== 6 || movie.open || catalog.open || document.hidden) return;
   const r = underPalm.getBoundingClientRect();
-  if (r.top > h) {
-    playedAnswer = false;
-    return;
-  }
+  if (r.top > h) return;
   if (!playedAnswer && r.top < h * 0.78 && r.bottom > $('.masthead').offsetHeight) {
     playedAnswer = true;
     if (!gentle()) sounds.play('knock');
@@ -282,6 +293,7 @@ function repaint() {
   const n = Number(part.dataset.n || 10);
   if (active !== n) setPage(n);
   showTone(part.dataset.tone);
+  reading.update(part,n);
   classes.toggle('has-scrolled', y > height * 0.69);
   classes.toggle('at-end', root.scrollHeight - y - height < 235);
   root.style.setProperty('--progress', String(readingProgress(y, height)));
@@ -337,11 +349,8 @@ function jump(hash, smooth = false, focus = false) {
   if (dest.closest('#review') && review.hidden) dest = state.named ? repairTable : currentWork();
   if (dest.hidden || dest.closest('[hidden]')) return;
   if (focus) focusReadingAnchor(dest);
-  const top =
-    dest.getBoundingClientRect().top +
-    scrollY -
-    $('.masthead').offsetHeight +
-    (hash === '#cover' ? 0 : 2);
+  const padding = reading.landing(dest) || ($('.masthead').offsetHeight - (hash === '#cover' ? 0 : 2));
+  const top = dest.getBoundingClientRect().top + scrollY - padding;
   window.scrollTo({ top: Math.max(0, top), behavior: smooth && !gentle() ? 'smooth' : 'auto' });
   if (!smooth || gentle()) repaint();
 }
@@ -368,6 +377,8 @@ function clearAlbum() {
   sounds.stop();
   sounds.restartMusic();
   resetState();
+  tools.reset();
+  reading.reset();
   playedAnswer = false;
   for (const b of $$('[data-action=reverse]')) flipPhoto(b, false);
   for (const b of $$('.person')) pressed(b, false);
@@ -492,6 +503,7 @@ document.addEventListener('click', (ev) => {
     jump(h, h === '#c1' && scrollY < 220, ev.detail === 0);
     return;
   }
+  if (el.classList.contains('cue-listen') || el.classList.contains('type-choice')) return;
   if (el.dataset.print) {
     state.view = el.dataset.print;
     paintMarks();
@@ -611,6 +623,8 @@ const { showRepair, currentWork, repairTable, resetRepair, doRepair } = createRe
   paintMarks,
   jump,
 });
+const reading = bindReading({ invalidatePlates, schedule, forgetPosition });
+const tools = bindAlbumTools({ sounds, chooseSeat, selectPlate, toggleLoupe, schedule, invalidatePlates });
 // Keep the attribution readable even on the smallest screens without moving the story.
 const rightsNote = catalog.querySelector('.author-note');
 rightsNote.addEventListener('toggle', () => {

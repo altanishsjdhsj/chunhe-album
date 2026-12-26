@@ -1,6 +1,7 @@
 /* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
-import { $$, root, announce, state, save } from './session.js?v=2f4964682cfc';
-import { media, requestClip } from './library.js?v=73b664bedbf0';
+import { levels } from './audio/levels.js?v=1da9ab06bb90';
+import { $$, root, announce, state, save, gentle } from './session.js?v=e23dab39df8d';
+import { media, requestClip } from './library.js?v=87ea9d91c8d4';
 export function connectPlayers({ sounds, paintMarks, showPreferences }) {
   /* The tapes are one continuous edit per side. Word cues follow media.currentTime,
    also during scrubs, pauses and device audio interruptions. */
@@ -15,7 +16,8 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
     sounds.busy(false);
   }
   function syncAudioBed() {
-    sounds.busy(transports.some((t) => !t.el.paused && !t.el.muted));
+    const playing = transports.find((t) => !t.el.paused && !t.el.muted);
+    sounds.busy(playing ? (playing.el.tagName === 'VIDEO' ? 'reel' : 'speech') : false);
   }
   function makeTransport(box) {
     const el = box.querySelector('[data-media]'),
@@ -43,6 +45,47 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
       spoolId = 0,
       continueAfter = false,
       priming = false;
+    // The index is also a transport. Each line works with touch, a pointer or a keyboard.
+    // Its control has an accessible name but never alters the transcript text.
+    const cueKeys = [];
+    const lamp = isTape && !reprise ? box.querySelector('.grille i') : null;
+    let bar = -1;
+    function showLevel(t) {
+      if (!lamp) return;
+      const n = gentle() || el.paused || el.muted || document.hidden || el.readyState < 2
+        ? 0 : parseInt(levels[id][Math.floor(t / .08)] || '0',16);
+      if (bar === n) return;
+      bar = n;
+      lamp.style.setProperty('--vu', (n * 100 / 12).toFixed(1) + '%');
+    }
+    function keyText(i) {
+      const row = words[i], btn = cueKeys[i];
+      if (!row || !btn) return;
+      const now = i === chosen && !el.paused;
+      const label = (now ? '暂停' : '从这里听') + '，' + row.querySelector('span').textContent + '，' + showClock(+row.dataset.from);
+      btn.setAttribute('aria-label', label);
+      btn.title = label;
+      btn.classList.toggle('cue-live',now);
+    }
+    if (lamp) {
+      lamp.setAttribute('aria-hidden','true');
+      for (const [i,row] of words.entries()) {
+        const btn = document.createElement('button');
+        btn.type='button';btn.className='cue-listen';
+        row.appendChild(btn);cueKeys.push(btn);
+        keyText(i);
+        btn.addEventListener('click', () => {
+          if (box.closest('[hidden]')) return;
+          if (chosen===i && !el.paused) { el.pause(); return; }
+          const seek = Math.max(0,+row.dataset.from - .045);
+          clearTimeout(autoStart);
+          if (waitingAt !== null) { spool(seek);play();return; }
+          if (el.paused) play();
+          if (el.readyState >= 1) spool(seek);
+          else position(seek);
+        });
+      }
+    }
     function reportStall() {
       if (box.classList.contains('media-error')) return;
       abandon();
@@ -77,7 +120,7 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
           if (waitingAt !== null || (!el.paused && el.readyState < 2)) reportStall();
           else clearWatch();
         },
-        Math.max(1, Math.min(35000, 90000 - (now - waitingSince))),
+        Math.max(1, Math.min(media[id].startsWith('data:')?5200:35000, 90000 - (now - waitingSince))),
       );
     }
     el.addEventListener('progress', () => {
@@ -206,6 +249,7 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
         return;
       }
       if (reprise) return;
+      showLevel(t);
       box.style.setProperty('--spin', t * 125 + 'deg');
       box.style.setProperty('--spool', r);
       let match = -1;
@@ -217,7 +261,10 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
       );
       if (match === chosen) return;
       if (chosen >= 0) words[chosen].classList.remove('speaking');
+      const previous = chosen;
       chosen = match;
+      keyText(previous);
+      keyText(chosen);
       const row = words[match];
       if (row) row.classList.add('speaking');
       caption.querySelector('b').textContent = row ? row.querySelector('span').textContent : '';
@@ -257,6 +304,7 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
       cancelAnimationFrame(raf);
       raf = 0;
       update();
+      keyText(chosen);
       syncAudioBed();
       if (live) raf = requestAnimationFrame(progress);
     }
@@ -356,7 +404,7 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
     el.addEventListener('timeupdate', update);
     el.addEventListener('seeked', reflect);
     el.addEventListener('loadedmetadata', update);
-    el.addEventListener('volumechange', syncAudioBed);
+    el.addEventListener('volumechange', () => {syncAudioBed();showLevel(el.currentTime||0);});
     el.addEventListener('error', () => {
       if (!loaded || !el.error) return;
       if (
@@ -390,6 +438,7 @@ export function connectPlayers({ sounds, paintMarks, showPreferences }) {
         el.pause();
       },
       interrupt() {
+        clearTimeout(autoStart);
         continueAfter = false;
         el.pause();
       },

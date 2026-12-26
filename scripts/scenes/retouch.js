@@ -1,5 +1,5 @@
 /* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
-import { $, state, pressed, save, gentle } from '../session.js?v=2f4964682cfc';
+import { $, state, pressed, save, gentle } from '../session.js?v=e23dab39df8d';
 export function createRepair({ sounds, review, paintMarks, jump }) {
   /* A scan can be inspected indefinitely. Only liftPaper can complete the exchange. */
   const repairTable = $('#retouch'),

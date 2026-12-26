@@ -1,6 +1,6 @@
 /* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
-import { $, $$, movie, gentle, state } from '../session.js?v=2f4964682cfc';
-import { media as nativeMedia } from '../library.js?v=73b664bedbf0';
+import { $, $$, movie, gentle, state } from '../session.js?v=e23dab39df8d';
+import { media as nativeMedia } from '../library.js?v=87ea9d91c8d4';
 export function createProjector({ sounds, pauseMedia, jump, getActive }) {
   /* Normal playback is a single synced track. The quiet edition uses
    stills, so no startling frame or sudden closing sound can leak through. */

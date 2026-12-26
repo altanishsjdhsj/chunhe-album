@@ -1,5 +1,5 @@
 /* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
-import { $, gentle, catalog, movie, restart, reduced } from '../session.js?v=2f4964682cfc';
+import { $, gentle, catalog, movie, restart, reduced } from '../session.js?v=e23dab39df8d';
 // Chapter 8. The original photo, mount and grain stay still. A small transparent
 // layer models the lash margins in the print's coordinates (1096,268)..(1176,292).
 export function watchPortrait({ schedule, getActive }) {

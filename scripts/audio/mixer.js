@@ -1,11 +1,11 @@
 /* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
-import { root, announce } from '../session.js?v=2f4964682cfc';
-import { media } from '../library.js?v=73b664bedbf0';
-import { appleMobile, nativeAlbumScore, albumScore } from './score.js?v=c89bf017424e';
+import { root, announce } from '../session.js?v=e23dab39df8d';
+import { media } from '../library.js?v=87ea9d91c8d4';
+import { appleMobile, nativeAlbumScore, albumScore } from './score.js?v=c74615580c75';
 /* Playback of the recorded mechanism, dialogue, audiovisual reels and score. */
 export function createMixer({ showPreferences }) {
   const samples = {},
-    active = new Set();
+    active = new Map();
   let ctx,
     bus,
     on = false,
@@ -52,7 +52,8 @@ export function createMixer({ showPreferences }) {
     if (next === 'loading' && !(music && music.native)) watch = setTimeout(nativeBackup, 22000);
     if (next === 'retry')
       announce(
-        reason === 'NotAllowedError' ? '请轻点「重试」开始播放。' : '配乐没有播放，请轻点「重试」。',
+        reason === 'embedded' ? '离线音频未能播放。可从「双端试读」打开网页版。' :
+          reason === 'NotAllowedError' ? '请轻点「重试」开始播放。' : '配乐没有播放，请轻点「重试」。',
       );
     Promise.resolve().then(showPreferences);
   }
@@ -152,7 +153,7 @@ export function createMixer({ showPreferences }) {
       warming = false;
     }
   }
-  function shot(name, level = 1, speed = 1, delay = 0, length = 0) {
+  function shot(name, level = 1, speed = 1, delay = 0, length = 0, throughPaper = false) {
     if (on && ctx && !samples[name] && !document.hidden && phase !== 'loading') {
       loadEffect(name);
       return;
@@ -163,12 +164,21 @@ export function createMixer({ showPreferences }) {
     s.buffer = samples[name];
     s.playbackRate.value = speed;
     v.gain.value = level;
-    s.connect(v);
+    // A knock from this side of the print loses the sharp transients of the room.
+    const filter = throughPaper && ctx.createBiquadFilter ? ctx.createBiquadFilter() : null;
+    if (filter) {
+      filter.type = 'lowpass';
+      filter.frequency.value = 1120;
+      filter.Q.value = .56;
+      s.connect(filter);
+      filter.connect(v);
+    } else s.connect(v);
     v.connect(bus);
-    active.add(s);
+    active.set(s,v.gain);
     s.onended = () => {
       active.delete(s);
       s.disconnect();
+      if (filter) filter.disconnect();
       v.disconnect();
     };
     const t = ctx.currentTime + delay;
@@ -189,12 +199,10 @@ export function createMixer({ showPreferences }) {
       busy ||
       document.hidden ||
       seconds < 0 ||
-      seconds >= 9.91
+      seconds >= 8.17
     ) {
       if (crackle) {
-        try {
-          crackle.stop();
-        } catch {}
+        releaseShot(crackle);
         crackle = null;
       }
       return;
@@ -207,18 +215,23 @@ export function createMixer({ showPreferences }) {
     v.gain.value = 0;
     s.connect(v);
     v.connect(bus);
-    active.add(s);
-    v.gain.linearRampToValueAtTime(0.82, ctx.currentTime + 0.032);
+    active.set(s,v.gain);
+    const last = ctx.currentTime + 8.17 - seconds;
+    const enter = Math.min(last - .0001, ctx.currentTime + .035);
+    const initial = .84 * Math.min(1, Math.max(0, (8.17 - seconds) / .70));
+    v.gain.linearRampToValueAtTime(initial,enter);
+    v.gain.setValueAtTime(initial,Math.max(enter,last-.70));
+    v.gain.linearRampToValueAtTime(0,last);
     s.onended = () => {
       if (crackle === s) crackle = null;
       active.delete(s);
       s.disconnect();
       v.disconnect();
     };
-    s.start(ctx.currentTime, seconds);
+    s.start(ctx.currentTime, seconds, 8.17 - seconds);
   }
   function coda(seconds) {
-    if (seconds == null || !on || document.hidden || busy || where !== 'mute') {
+    if (seconds == null || seconds >= 17.82 || !on || document.hidden || busy || where !== 'mute') {
       if (music && music.cue) music.cue(null);
       fire(null);
       return;
@@ -238,9 +251,16 @@ export function createMixer({ showPreferences }) {
     a.setValueAtTime(a.value, t - 0.06);
     a.linearRampToValueAtTime(0, t);
   }
+  const previous = new Map();
+  const spacing = { paper: 270, fan: 1700, knock: 1050, rap: 875, inside: 260, press: 840, tap: 110 };
   function play(name) {
     if (!on || !ctx || document.hidden || (busy && !['wind', 'stop', 'tap'].includes(name))) return;
     if (music && music.inCue && music.inCue() && ['rap', 'latch', 'leaf'].includes(name)) return;
+    if (spacing[name]) {
+      const at = performance.now();
+      if (previous.has(name) && at - previous.get(name) < spacing[name]) return;
+      previous.set(name,at);
+    }
     switch (name) {
       case 'paper':
         shot('release', 0.33, 0.82);
@@ -249,11 +269,15 @@ export function createMixer({ showPreferences }) {
         shot('leaf', 0.52, 0.96);
         break;
       case 'rap':
-        shot('rap', 0.65, 0.92);
-        shot('rap', 0.71, 0.81, 0.43);
+        shot('rap', 0.65, 0.92, 0, 0, true);
+        shot('rap', 0.71, 0.81, 0.43, 0, true);
         break;
       case 'inside':
-        shot('rap', 0.57, 0.68);
+        shot('rap', 0.57, 0.68, 0, 0, true);
+        break;
+      case 'press':
+        shot('wood', 0.82, 0.68, 0, 0, true);
+        shot('wood', 0.72, 0.65, 0.41, 0, true);
         break;
       case 'latch':
         shot('latch', 0.55, 0.85);
@@ -286,14 +310,30 @@ export function createMixer({ showPreferences }) {
         break;
     }
   }
+  function releaseShot(node) {
+    // A one-shot can outlive a paused reel. Fade it over a few samples before
+    // stopping the source, including a second knock that is still scheduled.
+    const param = active.get(node);
+    active.delete(node);
+    if (!param || !ctx) return;
+    const t=ctx.currentTime;
+    try {
+      if(typeof param.cancelAndHoldAtTime==='function')param.cancelAndHoldAtTime(t);
+      else {
+        const v=param.value;
+        param.cancelScheduledValues(t);
+        param.setValueAtTime(v,t);
+      }
+      param.linearRampToValueAtTime(0,t+.018);
+      node.stop(t+.021);
+    } catch {
+      try { node.stop(); } catch {}
+    }
+  }
   function stop() {
     coda(null);
-    for (const s of active) {
-      try {
-        s.stop();
-      } catch {}
-    }
-    active.clear();
+    previous.clear();
+    for (const source of active.keys()) releaseShot(source);
   }
   function enable(value) {
     decided = true;
@@ -409,6 +449,7 @@ export function createMixer({ showPreferences }) {
     enable,
     busy(v) {
       if (v === busy) return;
+      if (v) stop();
       busy = v;
       volume();
     },

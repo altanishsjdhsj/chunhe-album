@@ -62,7 +62,8 @@ test('HTML elements, chapters, accessible labels and document links resolve', ()
 });
 
 test('Scripts, styles and asset revisions agree, including the Pages subpath', () => {
-  assert.equal(scripts.length, 14);
+  assert.equal(scripts.length, 17);
+  assert.equal(styles.length, 10);
   assert(!html.includes('rel="modulepreload"'));
   const reached = new Set();
   function visit(file) {
@@ -163,6 +164,17 @@ test('Only release files are distributed and playback stays on origin', () => {
   const code = scripts.map(text).join('\n');
   const deviceAPI = ['getUser' + 'Media', 'send' + 'Beacon', 'XMLHttp' + 'Request', 'RTCPeerConnection'];
   assert(!deviceAPI.some(token => code.includes(token)));
-  assert(!/https?:\/\/|file:\/\/\/|data:audio\//.test(code));
+  assert(!/https?:\/\/|file:\/\/\/|data:audio\//.test(code.replaceAll('http://www.w3.org/2000/svg', '')));
   assert(!/<script>|<style>|https?:\/\/[^/]+\/.*\.js\?/.test(html));
+});
+
+test('Both reading links, bookmark compatibility and recovery remain available', () => {
+  for (const file of ['README.md', 'docs/reading.md', 'docs/project.md']) {
+    assert(text(file).includes(site) && text(file).includes('https://gicp.fun/s/gix5cd/'), file);
+  }
+  const state = text('scripts/session.js');
+  for (const k of ['chunhe.album.dual.v1', 'chunhe.album.paper.v4']) assert(state.includes(k));
+  assert(!state.includes('chunhe.paper.read.'));
+  assert(html.includes('function resumeImage(img, tag)'));
+  assert(text('scripts/scenes/album-tools.js').includes('拿铅笔画圈'));
 });

@@ -1,5 +1,5 @@
 /* © 2026 Atlantis · 春和照相馆 · All rights reserved. See LICENSE.md for scope. */
-import { media as nativeMedia, sourceAudio, requestClip } from '../library.js?v=73b664bedbf0';
+import { media as nativeMedia, sourceAudio, requestClip } from '../library.js?v=87ea9d91c8d4';
 /* The three beds are already-recorded, edited excerpts from the same Sound score.
    Only the current movement is requested. The outgoing movement keeps playing
    during a slow download. The reader can silence music and keep voices audible. */
@@ -12,7 +12,10 @@ function scorePart(n) {
       : 'day';
 }
 function scoreLevel(where, busy, on, amount) {
-  const scale = busy ? 0.095 : where === 'film' ? 0.64 : where === 'back' ? 0.42 : 1;
+  // Both family video tracks have quiet production sound. Preserve the original contrast.
+  const scale = busy === 'reel' ? 0 : busy ? 0.07 : where === 'film' ? 0.43 :
+    where === 'back' ? 0.32 : where === 'room' ? 0.5 :
+    where === 11 ? 0.54 : where === 12 ? 0.66 : 1;
   return !on || where === 'mute' || amount === 0 ? 0 : amount * scale;
 }
 // One real media element per reader on iOS, including iPad desktop mode.
@@ -103,8 +106,8 @@ function nativeAlbumScore(report) {
         watchStart = now;
         report('loading');
       }
-      if (now - watchStart > 30000) {
-        fail('timeout');
+      if (now - watchStart > (player.src.startsWith('data:') ? 4300 : 30000)) {
+        fail(player.src.startsWith('data:') ? 'embedded' : 'timeout');
         return;
       }
     }
@@ -181,7 +184,7 @@ function nativeAlbumScore(report) {
       });
   }
   function cue(seconds) {
-    if (seconds == null || seconds >= 19.63) {
+    if (seconds == null || seconds >= 17.82) {
       releaseCue();
       return;
     }
@@ -189,6 +192,9 @@ function nativeAlbumScore(report) {
     accentClock = seconds;
     prepareCue();
     if (cueBlocked) return;
+    if (seconds > 17.12 && !fixed) {
+      try { player.volume = Math.min(1, Math.max(0, (17.82 - seconds) / .70)); } catch {}
+    }
     if (rolling) {
       const now = performance.now();
       if (
@@ -421,7 +427,7 @@ function albumScore(ctx, bus, volumeChanged, report, backup) {
       });
   }
   function sync(where, busy, on, amount) {
-    const muted = where === 'mute',
+    const muted = where === 'mute' || busy === 'reel',
       name = scorePart(where);
     const target = scoreLevel(where, busy, on, amount);
     if (lastLevel !== target) {

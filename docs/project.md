@@ -22,14 +22,16 @@ python -m http.server 8000 --bind 127.0.0.1
 | --- | --- |
 | 正文、章节顺序、录音文字与时间点 | [index.html](../index.html) |
 | 阅读流程、点击响应和书签 | [reader.js](../scripts/reader.js)、[session.js](../scripts/session.js) |
+| 段落书签、章节与讲述人 | [reading.js](../scripts/scenes/reading.js) |
+| 铅笔圈记与相片工具 | [album-tools.js](../scripts/scenes/album-tools.js) |
 | 慢网下的原图重试与第五章对照 | [index.html](../index.html) 中的 `recovery` 脚本 |
 | 人物圈记、题名、两张周家照片与修片台 | [register.js](../scripts/scenes/register.js)、[retouch.js](../scripts/scenes/retouch.js) |
 | 横竖屏切换与相片定位 | [layout.js](../scripts/layout.js) |
 | 资源路径、重试和媒体缓存 | [library.js](../scripts/library.js) |
 | 磁带和家庭录像的播放控制 | [players.js](../scripts/players.js) |
-| 配乐、音效与音量控制 | [scripts/audio](../scripts/audio/) |
+| 配乐、音效与音量控制 | [scripts/audio](../scripts/audio/) 与 [音量设置](../scripts/audio/levels.js) |
 | 局部动作、放映与场景转换 | [scripts/scenes](../scripts/scenes/) |
-| 排版、动效和不同屏宽的规则 | [styles](../styles/) |
+| 排版、动效和不同屏宽的规则 | [styles](../styles/) 下的 [工具](../styles/tools.css)、[版式](../styles/edition.css) 和 [窄屏](../styles/small.css) |
 | 相片、纸纹、字标、影片静帧 | [assets/images](../assets/images/) |
 | 配乐、磁带、机械与环境声 | [score](../assets/audio/score/)、[tapes](../assets/audio/tapes/)、[effects](../assets/audio/effects/) |
 | 两段家庭录像与横竖屏放映片 | [assets/video](../assets/video/) |
@@ -59,11 +61,11 @@ node --test tests/site.test.mjs
 1. 以未读状态打开首页，确认照片加载、页面无横向滚动，开声前不播放影音。
 2. 翻面、圈人、核对题名、切换相纸与重印件并旋转屏幕，观察衬纸、相片和标记是否对齐。
 3. 试听配乐，播放录音和录像，拖动进度后暂停。检查字幕和播放位置。
-4. 切换减弱动态，刷新后从书签接着读。用测试浏览器还原相簿，确认偏好仍在。
+4. 切换字号与减弱动态，在长章节中途刷新，从书签接着读。用测试浏览器还原相簿，确认偏好仍在。
 
 GitHub Pages 使用 `main` 分支根目录。本项目位于 `/chunhe-album/` 子路径，资源使用相对路径。样式、脚本及素材网址中的版本号取对应文件 SHA-256 的前 12 位。维护时从素材开始更新引用，再更新模块的导入路径及主页的入口链接。主页只预载封面照片和纸纹，脚本依赖由 `reader.js` 逐层载入。修改素材名称时，同时检查 HTML、[样式表](../styles/) 和 [资源表](../scripts/library.js) 中的引用。移动站点时也要更新分享链接、页面元数据与二维码。
 
-花生壳版单独发布。更新作品时，请在花生壳上更新原有资源，保留读者链接。两个入口都要复查照片、录音和视频。
+花生壳版将同一正文、样式与脚本合并到首页，原图与影音文件独立加载。发布前需按最终内联内容重算内容安全策略中的摘要。更新作品时，请在花生壳上更新原有资源，保留读者链接。两个入口都要复查照片、录音和视频。
 
 ## 素材与使用说明
 

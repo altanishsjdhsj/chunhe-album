@@ -14,6 +14,8 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = window.matchMedia('(max-width:760px)');
 const newAlbum = (gentle = null) => ({
   high: 0,
+  place: '',
+  large: false,
   verified: false,
   named: false,
   aligned: false,
@@ -29,7 +31,7 @@ const newAlbum = (gentle = null) => ({
 });
 const state = newAlbum();
 function resetState() {
-  Object.assign(state, newAlbum(state.gentle));
+  Object.assign(state, newAlbum(state.gentle), { large: state.large });
 }
 // A legacy page number alone must never count as revealing the print.
 function readBookmark() {
@@ -74,6 +76,8 @@ let noteTimer = 0,
 try {
   const s = readBookmark();
   if (Number.isInteger(s.high) && s.high >= 0 && s.high <= 12) state.high = s.high;
+  if (typeof s.place==='string' && /^[a-z0-9-]{1,48}$/.test(s.place)) state.place=s.place;
+  state.large=s.large===true;
   if (typeof s.gentle === 'boolean') state.gentle = s.gentle;
   if (['first', 'last', 'auto'].includes(s.view)) state.view = s.view;
   // Bookmarks do not imply actions. Only restore an unbroken chain.

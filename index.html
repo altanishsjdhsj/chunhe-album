@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="only light">
     <meta name="theme-color" content="#efe2c6">
     <meta name="referrer" content="no-referrer">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self' 'sha256-gNR8Bg8Bm+LHkjuucKiej5nDHSgUwKbeZ0ongDHcN4o='; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self' 'sha256-xHs1/h3Nb2w9e5NorRx5DBAdDyur+p5XVaRIjEWGFCQ='; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
     <title>青石埠的一百二十七张全家福 · 春和照相馆</title>
     <link rel="icon" type="image/svg+xml" href="assets/images/identity/seal.svg?v=a338eb17c4cf">
     <!-- © 2026 Atlantis · See LICENSE.md. Noto Serif SC is distributed under the SIL OFL 1.1. -->
@@ -33,6 +33,9 @@
     <link rel="stylesheet" href="styles/recordings.css?v=f2b9b939bbd9">
     <link rel="stylesheet" href="styles/closing.css?v=4050bd585994">
     <link rel="stylesheet" href="styles/proof.css?v=903a81bdad6a">
+  <link rel="stylesheet" href="styles/tools.css?v=0b238c33946a">
+    <link rel="stylesheet" href="styles/edition.css?v=02b9b8aede2a">
+    <link rel="stylesheet" href="styles/small.css?v=6cc57eb66900">
   </head>
   <body>
     <div id="paper" aria-hidden="true"></div>
@@ -60,7 +63,7 @@
           <button class="catalog-open" type="button" data-action="toc" aria-controls="contents"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h2m4 0h10M4 12h2m4 0h10M4 19h2m4 0h10"/></svg><span>册目</span></button>
         </div>
       </div>
-      <i class="meter"></i>
+      <i class="meter"></i><span class="folio-tab" aria-hidden="true"></span>
     </header>
     <main>
 
@@ -69,11 +72,11 @@
         <div class="inner intro">
           <div class="cover-type">
             <div class="kicker"><span>河街旧影　卷一</span><i></i><small>2006 — 2026</small></div>
-            <h1 aria-label="青石埠的一百二十七张全家福"><img data-art="place" src="assets/images/identity/qingshibu.png?v=0646678c4f7d" srcset="assets/images/identity/qingshibu-mobile.png?v=5c7e9d108de2 600w, assets/images/identity/qingshibu.png?v=0646678c4f7d 1176w" sizes="(max-width: 760px) 41vw, 1176px" fetchpriority="high" alt="青石埠的" width="238" height="76"><img data-art="cover" src="assets/images/identity/album-title.png?v=03a1c1980db0" srcset="assets/images/identity/album-title-mobile.png?v=f2bdb0b37b06 1128w, assets/images/identity/album-title.png?v=03a1c1980db0 2574w" sizes="(max-width: 760px) 84vw, 2574px" fetchpriority="high" alt="一百二十七张全家福" width="470" height="68"></h1>
-            <span class="collect">馆藏</span>
+            <div class="title-plate"><h1 aria-label="青石埠的一百二十七张全家福"><img data-art="place" src="assets/images/identity/qingshibu.png?v=0646678c4f7d" srcset="assets/images/identity/qingshibu-mobile.png?v=5c7e9d108de2 600w, assets/images/identity/qingshibu.png?v=0646678c4f7d 1176w" sizes="(max-width: 760px) 41vw, 1176px" fetchpriority="high" alt="青石埠的" width="238" height="76"><img data-art="cover" src="assets/images/identity/album-title.png?v=03a1c1980db0" srcset="assets/images/identity/album-title-mobile.png?v=f2bdb0b37b06 1128w, assets/images/identity/album-title.png?v=03a1c1980db0 2574w" sizes="(max-width: 760px) 84vw, 2574px" fetchpriority="high" alt="一百二十七张全家福" width="470" height="68"></h1>
+            <span class="collect">馆藏</span></div>
             <div class="author">林禾　整理<span></span>春和照相馆　藏</div>
             <p>河街最后一户人家搬走以前，爷爷挨家挨户地照了相。二十年后，镇上来借底片，想把这条街印成一本相簿。</p>
-            <div class="cover-links"><a class="folio-entry" href="#c1" aria-label="翻开相簿，随页播放配乐"><i></i>翻开相簿<i></i></a></div>
+            <div class="cover-links"><a class="thread-link" hidden></a><a class="folio-entry" href="#c1" aria-label="翻开相簿，随页播放配乐"><i></i>翻开相簿<i></i></a></div>
           </div>
           <figure class="print street">
             <div class="mount">
@@ -113,7 +116,7 @@
           <article id="post" class="before-album" aria-labelledby="opening-title">
             <div class="narrow">
               <header class="ch-title">
-                <div class="kicker"><span>卷首　小满　记</span><i></i><small>2026.09.16</small></div>
+                <div class="kicker"><span>卷首　<b class="speaker-id from-me">小满</b>　记</span><i></i><small>2026.09.16</small></div>
                 <h2 id="opening-title">那条求助帖</h2>
               </header>
               <div class="prose"><p>小满是我在旧照修复小组用的网名。</p><p>下班回来，我爱翻翻那些没人回的帖子。九月十六日夜里，翻到第三页，看见了林禾的求助。</p></div>
@@ -141,9 +144,9 @@
               <div class="prose"><p>第二天晚上，林禾发来一个文件夹。除了原片，还有一份《河街旧影》的校样。她在扉页上给我留了封信。</p></div>
             </div>
           </article>
-          <div class="spread first">
+          <div class="spread first" id="letter">
             <div class="side">
-              <header class="ch-title"><div class="kicker"><span>第一章</span><i></i><small>林禾　致小满</small></div><h2>衣柜最上层</h2></header>
+              <header class="ch-title"><div class="kicker"><span>第一章</span><i></i><small><b class="speaker-id from-lin">林禾</b>　致小满</small></div><h2>衣柜最上层</h2></header>
               <aside class="slip" aria-label="相片修复单">
                 <div class="slip-head">春和照相馆<span>№ 0127</span></div>
                 <div class="slip-row"><span>相　册</span><b>河街旧影</b></div>
@@ -178,7 +181,7 @@
       <!-- c2 -->
       <section id="c2" data-n="2" data-tone="warm" class="chapter two">
         <div class="inner">
-          <header class="ch-title"><div class="kicker"><span>第二章　小满　记</span><i></i><small>周家门口</small></div><h2>空椅子</h2></header>
+          <header class="ch-title"><div class="kicker"><span>第二章　<b class="speaker-id from-me">小满</b>　记</span><i></i><small>周家门口</small></div><h2>空椅子</h2></header>
           <div class="spread half paired">
             <div class="side">
               <figure class="print detail reversible" data-record="zhou">
@@ -221,7 +224,7 @@
         <div class="inner">
           <div class="loose">
             <div class="prose">
-              <header class="ch-title"><div class="kicker"><span>第三章　小满　记</span><i></i><small>工作簿摘页</small></div><h2>门背后的红字</h2></header>
+              <header class="ch-title"><div class="kicker"><span>第三章　<b class="speaker-id from-me">小满</b>　记</span><i></i><small>工作簿摘页</small></div><h2>门背后的红字</h2></header>
               <p data-line="29" class="spoken">“周家大哥是最后一个赶回来的。”林禾说，“你看，窗户底下那辆自行车就是他借的。”</p>
               <p data-extra="29-0" class="">她起先也以为，空椅子是给没赶回来的人留的。后来收拾爷爷的工作簿，翻出一张油印纸。搬家前，家家户户都把它糊在门背后。</p>
               <p data-line="35" class="">林禾说，爷爷嫌末尾那行印得浅，拿红圆珠笔重描过。她拍给我的下一页是空白的，斜对着光，纸上还看得出一个“齐”字。</p>
@@ -262,7 +265,7 @@
       <!-- c4 -->
       <section id="c4" data-n="4" data-tone="old" class="chapter four">
         <div class="inner">
-          <header class="ch-title"><div class="kicker"><span>第四章　林禾　夹页</span><i></i><small>拍于 2006.09.17</small></div><h2>红皮鞋</h2></header>
+          <header class="ch-title"><div class="kicker"><span>第四章　<b class="speaker-id from-lin">林禾</b>　夹页</span><i></i><small>拍于 2006.09.17</small></div><h2>红皮鞋</h2></header>
           <div class="spread photo-aside paired">
             <div class="side">
               <figure class="print family reversible" data-record="lin" data-register>
@@ -333,7 +336,7 @@
       <!-- c5 -->
       <section id="c5" data-n="5" data-tone="faded" class="chapter five">
         <div class="inner">
-          <header class="ch-title"><div class="kicker"><span>第五章　小满　记</span><i></i><small>2006 — 2025</small></div><h2>鬓边的白发</h2></header>
+          <header class="ch-title"><div class="kicker"><span>第五章　<b class="speaker-id from-me">小满</b>　记</span><i></i><small>2006 — 2025</small></div><h2>鬓边的白发</h2></header>
           <div class="spread photo-aside paired">
             <div class="side">
               <figure class="print same">
@@ -378,7 +381,7 @@
       <!-- c6 -->
       <section id="c6" data-n="6" data-tone="dusk" class="chapter six">
         <div class="inner">
-          <header class="ch-title"><div class="kicker"><span>第六章　小满　记</span><i></i><small>题名校样</small></div><h2>纸上的门</h2></header>
+          <header class="ch-title"><div class="kicker"><span>第六章　<b class="speaker-id from-me">小满</b>　记</span><i></i><small>题名校样</small></div><h2>纸上的门</h2></header>
           <div class="name-desk" id="register">
             <div class="prose">
               <p data-line="42" class="">我删掉那行字，改问她书里打算用哪一张。</p>
@@ -582,7 +585,7 @@
       <section id="c8" data-n="8" data-tone="night" class="chapter eight">
         <div class="inner">
           <div class="narrow">
-            <header class="ch-title"><div class="kicker"><span>第八章　林禾　记</span><i></i><small>相簿末页</small></div><h2>闭上的双眼</h2></header>
+            <header class="ch-title"><div class="kicker"><span>第八章　<b class="speaker-id from-lin">林禾</b>　记</span><i></i><small>相簿末页</small></div><h2>闭上的双眼</h2></header>
             <div class="prose">
               <p data-line="86" class="">那天夜里的事，我一点儿也记不得了。只记得第二天睁开眼，床是新的，帐子是新的。床脚并排放着我那双红皮鞋。</p>
               <p data-line="87" class="">后来爸爸给全家福配了个镜框，摆在饭桌上。</p>
@@ -617,7 +620,7 @@
       <!-- c9 -->
       <section id="c9" data-n="9" data-tone="night" class="chapter nine">
         <div class="inner">
-          <header class="ch-title"><div class="kicker"><span>第九章　小满　记</span><i></i><small>林家相簿</small></div><h2>六岁那年</h2></header>
+          <header class="ch-title"><div class="kicker"><span>第九章　<b class="speaker-id from-me">小满</b>　记</span><i></i><small>林家相簿</small></div><h2>六岁那年</h2></header>
           <div class="spread half paired">
             <div class="side">
               <figure class="print birthday reversible" data-record="birthday">
@@ -817,7 +820,7 @@
               <p data-extra="108-0" class="">林禾把手机翻了个面，扣在桌上。</p>
               <p data-extra="108-1" class="">她从防光的黑纸袋里取出最后一张春字纸。手指搁在放大机的电钮上方，好一会儿没有落下去。</p>
             </div>
-            <aside class="lens-switch"><div class="kicker"><span>小满　记</span><i></i><small>九月十七日　夜</small></div></aside>
+            <aside class="lens-switch"><div class="kicker"><span><b class="speaker-id from-me">小满</b>　记</span><i></i><small>九月十七日　夜</small></div></aside>
             <div class="prose">
               <p data-line="109" class="">我去厨房倒了杯水。回来时，对话框上头的“正在输入”已经不见了。</p>
               <p data-extra="109-0" class="">又过了几分钟，林禾打来视频电话。画面晃了几下，稳稳地停在一张蒙着薄纸的相片上。</p>
@@ -881,7 +884,7 @@
       <!-- c11 -->
       <section data-late hidden id="c11" data-n="11" data-tone="night" class="chapter eleven">
         <div class="inner">
-          <header class="ch-title"><div class="kicker"><span>终章　小满　记</span><i></i><small>春和照相馆</small></div><h2>团圆</h2></header>
+          <header class="ch-title"><div class="kicker"><span>终章　<b class="speaker-id from-me">小满</b>　记</span><i></i><small>春和照相馆</small></div><h2>团圆</h2></header>
           <div class="spread finish paired">
             <div class="side">
               <figure class="fan">
@@ -1116,7 +1119,7 @@
       <!-- c12 -->
       <section data-finale data-n="12" hidden id="c12" data-tone="return" class="chapter twelve">
         <div class="inner">
-          <header class="ch-title"><div class="kicker"><span>尾声　小满　记</span><i></i><small>河街旧影</small></div><h2>相纸背面</h2></header>
+          <header class="ch-title"><div class="kicker"><span>尾声　<b class="speaker-id from-me">小满</b>　记</span><i></i><small>河街旧影</small></div><h2>相纸背面</h2></header>
           <div class="spread photo-aside paired">
             <div class="side">
               <figure class="print returned">
@@ -1268,8 +1271,8 @@
         <strong id="tocHeading"><span class="seal" aria-hidden="true">春</span>河街旧影　目次</strong>
         <button class="bare icon" data-action="close" aria-label="关闭目录"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14m0-14L5 19"/></svg></button>
       </div>
-      <div class="menu-list">
-        <a href="#c1"><small>第一章</small><span>衣柜最上层</span><i>01</i></a>
+      <div class="menu-list"><a href="#post" class="post-jump"><small>卷　首</small><span>那条求助帖</span><i>序</i></a>
+        <a href="#letter"><small>第一章</small><span>衣柜最上层</span><i>01</i></a>
         <a href="#c2"><small>第二章</small><span>空椅子</span><i>02</i></a>
         <a href="#c3"><small>第三章</small><span>门背后的红字</span><i>03</i></a>
         <a href="#c4"><small>第四章</small><span>红皮鞋</span><i>04</i></a>
@@ -1283,7 +1286,7 @@
         <a href="#c12"><small>尾声</small><span>相纸背面</span><i>12</i></a>
       </div>
       <a id="resume" hidden></a>
-      <div class="preferences">
+      <div class="preferences"><button class="bare type-choice" data-action="type" aria-pressed="false" type="button">大字阅读</button>
         <button type="button" data-action="gentle" class="bare motion" aria-pressed="false">减弱动态 <i></i></button>
         <button type="button" class="bare sound" data-action="sound" aria-label="开启声音" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="soff" d="m16 10 5 5m0-5-5 5"/><path class="son" d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg><span>静音</span></button>
         <button class="bare desk-clear" data-action="reset">还原相簿</button>
@@ -1294,7 +1297,7 @@
         <small>音量用手机侧键调节</small>
         <button type="button" class="bare" data-action="music" aria-pressed="false">开启</button>
       </div>
-      <p class="fine">本篇为虚构故事，含惊吓画面。减弱动态可略过突脸。相簿只在本机留痕。</p>
+      <p class="fine">虚构故事，含惊吓画面。减弱动态可略过突脸。书签只存本机，手画的圈刷新后改用普通圈记。</p>
       <details class="author-note">
         <summary>© 2026 Atlantis<span>版权说明</span></summary>
         <p>欢迎分享本作的<a href="https://altanishsjdhsj.github.io/chunhe-album/" target="_blank" rel="noopener noreferrer">阅读链接</a>。除法律或已有许可允许的使用外，转载、改编、镜像或单独使用素材，请先取得相应授权。</p>
@@ -1418,8 +1421,27 @@
       }, 6500);
     }
   }
+  function resumeImage(img, tag) {
+    if (loaded(img) || !img.classList.contains("scan-missing")) return;
+    var source = img.getAttribute("src");
+    if (!source || source.indexOf("assets/images/") !== 0) return;
+    img.classList.remove("scan-missing");
+    img.src = source.split("&retry=")[0] + "&retry=" + tag;
+  }
+  window.addEventListener("online", function () {
+    var tag = "online-" + Date.now();
+    for (var i = 0; i < photos.length; i++) resumeImage(photos[i], tag);
+  });
   function observe(img) {
+    var retried = false;
     function update() {
+      if (!retried && !loaded(img) && img.complete && navigator.onLine !== false) {
+        retried = true;
+        var previous = img.getAttribute("src");
+        window.setTimeout(function () {
+          if (navigator.onLine !== false && previous === img.getAttribute("src")) resumeImage(img, "auto");
+        }, 1800);
+      }
       var good = loaded(img);
       img.classList.toggle('scan-ready', good);
       img.classList.toggle('scan-missing', img.complete && !good);
@@ -1487,6 +1509,6 @@
   for (var j = 0; j < choices.length; j++) choices[j].addEventListener('click', compare);
 })();
 </script>
-    <script id="reader" type="module" src="scripts/reader.js?v=a4d6b01721f0"></script>
+    <script id="reader" type="module" src="scripts/reader.js?v=521d9f79192d"></script>
   </body>
 </html>
