@@ -1,6 +1,6 @@
 # 项目结构与本地预览
 
-[在线阅读](https://altanishsjdhsj.github.io/chunhe-album/) · [阅读提示](./reading.md) · [项目首页](../README.md)
+[国内阅读（花生壳）](https://gicp.fun/s/gix5cd/) · [GitHub Pages](https://altanishsjdhsj.github.io/chunhe-album/) · [阅读提示](./reading.md) · [项目首页](../README.md)
 
 《全家福》是一篇由 Atlantis 创作的静态互动小说。这个仓库包含可直接运行的网页、使用中的影音素材、阅读说明与检查脚本。正文在 HTML 中，交互采用原生 JavaScript 模块，样式按阅读场景拆分。站点无需数据库、账号服务或包管理器。
 
@@ -62,6 +62,8 @@ node --test tests/site.test.mjs
 4. 切换减弱动态，刷新后从书签接着读。用测试浏览器还原相簿，确认偏好仍在。
 
 GitHub Pages 使用 `main` 分支根目录。本项目位于 `/chunhe-album/` 子路径，资源使用相对路径。样式、脚本及素材网址中的版本号取对应文件 SHA-256 的前 12 位。维护时从素材开始更新引用，再更新模块的导入路径及主页的入口链接。主页只预载封面照片和纸纹，脚本依赖由 `reader.js` 逐层载入。修改素材名称时，同时检查 HTML、[样式表](../styles/) 和 [资源表](../scripts/library.js) 中的引用。移动站点时也要更新分享链接、页面元数据与二维码。
+
+花生壳版单独发布。更新作品时，请在花生壳上更新原有资源，保留读者链接。两个入口都要复查照片、录音和视频。
 
 ## 素材与使用说明
 

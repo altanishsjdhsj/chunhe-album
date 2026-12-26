@@ -8,8 +8,8 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://altanishsjdhsj.github.io/chunhe-album/">直接阅读《全家福》 ↗</a></strong>
-  &nbsp; · &nbsp; <a href="./docs/images/qr.png">手机扫码</a>
+  <strong><a href="https://gicp.fun/s/gix5cd/">国内阅读（花生壳）↗</a></strong>
+  &nbsp; · &nbsp; <strong><a href="https://altanishsjdhsj.github.io/chunhe-album/">GitHub Pages ↗</a></strong>
   &nbsp; · &nbsp; <a href="./docs/reading.md">阅读提示</a>
 </p>
 
@@ -33,8 +33,12 @@
 
 ---
 
-[**翻开相簿**](https://altanishsjdhsj.github.io/chunhe-album/)　·　[手机二维码](./docs/images/qr.png)　·　[操作与声音](./docs/reading.md)　·　[目录与本地预览](./docs/project.md)
+[**国内阅读（花生壳）**](https://gicp.fun/s/gix5cd/)　·　[**GitHub Pages**](https://altanishsjdhsj.github.io/chunhe-album/)（[手机扫码](./docs/images/qr.png)）
+
+书签按网址保存。接着读时，请用原来的浏览器打开上次的入口。
 
 跟着小满看照片、核对题名，听林禾和顾师傅的两面磁带。静音时可以读完对白。含近距离惊吓画面，可在「册目」中开启「减弱动态」。无需注册，不调用摄像头或麦克风。
+
+[操作与声音](./docs/reading.md)　·　[目录与本地预览](./docs/project.md)
 
 **© 2026 Atlantis · 保留所有权利。** 欢迎分享[原作链接](https://altanishsjdhsj.github.io/chunhe-album/)。本仓库未授予开源许可。转载、改编、镜像及素材使用范围见[版权声明](./LICENSE.md)。第三方素材按各自条款使用。
